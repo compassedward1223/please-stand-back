@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#0e0d0b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Please Stand Back / 請勿靠近車門 — a last-second MTR door-dash game. Later is better. Too late is humiliation." />
+  <meta name="description" content="Please Stand Back / 請勿靠近車門 — a short MTR campaign. Last-second boarding, packed cars, seat rushes, and a few traps." />
   <meta property="og:title" content="Please Stand Back / 請勿靠近車門" />
-  <meta property="og:description" content="Dash through the train doors at the last possible moment. A sarcastic little Hong Kong timing game." />
+  <meta property="og:description" content="A sarcastic little Hong Kong MTR campaign: dash the doors, rush a seat, and do not sit in a 關愛座." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://compassedward1223.github.io/please-stand-back/" />
   <meta property="og:image" content="https://compassedward1223.github.io/please-stand-back/og.png" />
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app" class="is-title">
+  <div id="app" class="is-title mode-board">
     <div class="phone">
       <header class="hud">
         <div class="hud-tools">
@@ -32,6 +32,13 @@
             <span class="icon-btn-main" id="muteBtnLabel">♪</span>
             <span class="icon-btn-sub" id="muteBtnSub">ON</span>
           </button>
+        </div>
+        <div class="hud-mid">
+          <div class="hud-level" id="hudLevel" hidden>
+            <span class="en" id="hudLevelEn"></span>
+            <span class="zh" id="hudLevelZh"></span>
+          </div>
+          <div class="hud-progress" id="hudProgress" hidden>0 / 0</div>
         </div>
         <div class="hud-scores">
           <div class="hud-block">
@@ -60,45 +67,141 @@
           <div class="led-row led-sub" id="ledBound">往 屯門  TO TUEN MUN</div>
         </div>
 
-        <div class="train" id="train">
-          <div class="train-face">
-            <div class="train-stripe"></div>
-            <div class="doors" id="doors" style="--open: 1;">
-              <div class="door door-left">
-                <div class="door-window"></div>
-                <div class="door-edge"></div>
-              </div>
-              <div class="doorway">
-                <div class="car-interior">
-                  <div class="handhold"></div>
-                  <div class="handhold"></div>
-                  <div class="seat-row"></div>
+        <!-- BOARDING: platform + train doors -->
+        <div class="board-set" id="boardSet">
+          <div class="train" id="train">
+            <div class="train-face">
+              <div class="train-stripe"></div>
+              <div class="doors" id="doors" style="--open: 1;">
+                <div class="door door-left">
+                  <div class="door-window"></div>
+                  <div class="door-edge"></div>
+                </div>
+                <div class="doorway">
+                  <div class="car-interior">
+                    <div class="handhold"></div>
+                    <div class="handhold"></div>
+                    <div class="seat-row"></div>
+                    <div class="arguers" id="arguers" hidden>
+                      <div class="npc npc-arguer a" data-kind="arguer">
+                        <div class="npc-body"><div class="npc-head"></div><div class="npc-hair"></div><div class="npc-torso t-teal"></div><div class="npc-arm l"></div><div class="npc-arm r gesturing"></div><div class="npc-legs"></div></div>
+                      </div>
+                      <div class="npc npc-arguer b" data-kind="arguer">
+                        <div class="npc-body"><div class="npc-head"></div><div class="npc-hair h-dark"></div><div class="npc-torso t-olive"></div><div class="npc-arm l gesturing"></div><div class="npc-arm r"></div><div class="npc-legs"></div></div>
+                      </div>
+                      <div class="arg-bubbles" id="argBubbles"><span>！</span><span>！</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="door door-right">
+                  <div class="door-edge"></div>
+                  <div class="door-window"></div>
+                </div>
+                <div class="takeaway" id="takeaway" hidden>
+                  <div class="takeaway-bag"></div>
+                  <div class="takeaway-box"></div>
                 </div>
               </div>
-              <div class="door door-right">
-                <div class="door-edge"></div>
-                <div class="door-window"></div>
+              <div class="train-bumper"></div>
+            </div>
+          </div>
+
+          <div class="platform">
+            <div class="yellow-line"></div>
+            <div class="tactile"></div>
+            <div class="gap-hint" id="gapHint" hidden>
+              <span class="en">MIND THE GAP</span>
+              <span class="zh">請小心月台空隙</span>
+            </div>
+            <div class="crowd" id="crowd" hidden></div>
+            <div class="alighters" id="alighters"></div>
+            <div class="rival" id="boardRival" hidden>
+              <div class="npc-body">
+                <div class="npc-head"></div>
+                <div class="npc-hair h-brown"></div>
+                <div class="npc-torso t-wine"></div>
+                <div class="npc-arm l"></div>
+                <div class="npc-arm r"></div>
+                <div class="npc-phone"></div>
+                <div class="npc-legs"></div>
               </div>
             </div>
-            <div class="train-bumper"></div>
+            <div class="player" id="player">
+              <div class="player-bag"></div>
+              <div class="player-body">
+                <div class="player-head"></div>
+                <div class="player-hair"></div>
+                <div class="player-torso"></div>
+                <div class="player-arm player-arm-l"></div>
+                <div class="player-arm player-arm-r"></div>
+                <div class="player-phone"></div>
+                <div class="player-legs"></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="platform">
-          <div class="yellow-line"></div>
-          <div class="tactile"></div>
-          <div class="player" id="player">
-            <div class="player-bag"></div>
-            <div class="player-body">
-              <div class="player-head"></div>
-              <div class="player-hair"></div>
-              <div class="player-torso"></div>
-              <div class="player-arm player-arm-l"></div>
-              <div class="player-arm player-arm-r"></div>
-              <div class="player-phone"></div>
-              <div class="player-legs"></div>
+        <!-- SEAT-RUSH: inside the car -->
+        <div class="car-cabin" id="carCabin" hidden>
+          <div class="cabin-windows">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="cabin-holds">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="seat-bank" id="seatBank"></div>
+          <div class="aisle" id="aisle">
+            <div class="food-holder npc" id="foodHolder">
+              <div class="npc-body">
+                <div class="npc-head"></div>
+                <div class="npc-hair h-black"></div>
+                <div class="npc-torso t-sand"></div>
+                <div class="npc-arm l"></div>
+                <div class="npc-arm r"></div>
+                <div class="npc-legs"></div>
+              </div>
+              <div class="food-box" title="Not eating"></div>
+            </div>
+            <div class="npc seat-rival" id="seatRival">
+              <div class="npc-body">
+                <div class="npc-head"></div>
+                <div class="npc-hair h-brown"></div>
+                <div class="npc-torso t-wine"></div>
+                <div class="npc-arm l"></div>
+                <div class="npc-arm r"></div>
+                <div class="npc-legs"></div>
+              </div>
+            </div>
+            <div class="player player-cabin" id="playerCabin">
+              <div class="player-bag"></div>
+              <div class="player-body">
+                <div class="player-head"></div>
+                <div class="player-hair"></div>
+                <div class="player-torso"></div>
+                <div class="player-arm player-arm-l"></div>
+                <div class="player-arm player-arm-r"></div>
+                <div class="player-phone"></div>
+                <div class="player-legs"></div>
+              </div>
+            </div>
+            <div class="npc elder" id="elder" hidden>
+              <div class="cane" id="cane"></div>
+              <div class="npc-body">
+                <div class="npc-head"></div>
+                <div class="npc-hair h-silver"></div>
+                <div class="npc-glasses"></div>
+                <div class="npc-torso t-navy-coat"></div>
+                <div class="npc-arm l"></div>
+                <div class="npc-arm r"></div>
+                <div class="npc-legs l-trousers"></div>
+              </div>
             </div>
           </div>
+          <div class="scold" id="scold" hidden>
+            <span class="en" id="scoldEn"></span>
+            <span class="zh" id="scoldZh"></span>
+          </div>
+          <div class="moth" id="moth" hidden></div>
         </div>
 
         <div class="fx" id="fx" aria-hidden="true"></div>
@@ -114,30 +217,36 @@
         <p class="line-zh" id="lineZh">車門會關。你唔會準備好。</p>
       </div>
 
-      <div class="controls">
+      <div class="controls" id="controls">
+        <button type="button" id="leftBtn" class="step-btn" hidden>
+          <span class="en">LEFT</span><span class="zh">左</span>
+        </button>
         <button type="button" id="dashBtn" class="dash-btn" disabled>
-          <span class="en">DASH</span>
-          <span class="zh">衝</span>
+          <span class="en" id="dashEn">DASH</span>
+          <span class="zh" id="dashZh">衝</span>
+        </button>
+        <button type="button" id="rightBtn" class="step-btn" hidden>
+          <span class="en">RIGHT</span><span class="zh">右</span>
         </button>
       </div>
 
-      <!-- Reserved for a future ad unit (e.g. 320x50). Do not load ad SDKs in v1. -->
+      <!-- Reserved for a future ad unit (e.g. 320x50). Do not load ad SDKs in v2. -->
       <div class="ad-slot-comment" data-ad-slot="future" hidden></div>
 
       <div class="overlay" id="titleOverlay">
         <div class="overlay-card">
-          <p class="kicker"><span class="en">A last-second boarding game</span><span class="zh">最後一秒趕車遊戲</span></p>
+          <p class="kicker"><span class="en">A short MTR campaign</span><span class="zh">一程港鐵關卡</span></p>
           <h1 class="title">
             <span class="en">Please Stand Back</span>
             <span class="zh">請勿靠近車門</span>
           </h1>
           <p class="how" id="howText">
-            <span class="en">Dash through the doors at the last possible moment. Later is better. Too late is humiliation.</span>
-            <span class="zh">車門關上前最後一刻衝上車。愈遲愈高分。太遲就出醜。</span>
+            <span class="en">Board at the last second, rush a seat when the tells are real, and do not sit in a priority seat.</span>
+            <span class="zh">最後一秒上車，睇準提示先搶位，千祈唔好坐關愛座。</span>
           </p>
           <div class="challenge" id="challengeBanner" hidden>
-            <span class="en">A commuter scored <strong id="challengeScoreEn">0</strong>. Beat them.</span>
-            <span class="zh">有人拿咗 <strong id="challengeScoreZh">0</strong> 分。你得唔得？</span>
+            <span class="en" id="challengeEn"></span>
+            <span class="zh" id="challengeZh"></span>
           </div>
           <button type="button" id="startBtn" class="cta">
             <span class="en">Enter the platform</span>
@@ -146,11 +255,46 @@
         </div>
       </div>
 
+      <div class="overlay" id="selectOverlay" hidden>
+        <div class="overlay-card select-card">
+          <p class="kicker"><span class="en">Choose a level</span><span class="zh">選擇關卡</span></p>
+          <div class="level-list" id="levelList"></div>
+          <button type="button" id="backTitleBtn" class="ghost-btn">
+            <span class="en">Back</span><span class="zh">返回</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overlay" id="briefOverlay" hidden>
+        <div class="overlay-card">
+          <p class="kicker" id="briefKicker">
+            <span class="en" id="briefActEn"></span>
+            <span class="zh" id="briefActZh"></span>
+          </p>
+          <h2 class="brief-title">
+            <span class="en" id="briefEn"></span>
+            <span class="zh" id="briefZh"></span>
+          </h2>
+          <p class="how">
+            <span class="en" id="briefHowEn"></span>
+            <span class="zh" id="briefHowZh"></span>
+          </p>
+          <button type="button" id="briefStartBtn" class="cta">
+            <span class="en">Begin</span>
+            <span class="zh">開車</span>
+          </button>
+          <button type="button" id="briefBackBtn" class="ghost-btn">
+            <span class="en">All levels</span>
+            <span class="zh">全部關卡</span>
+          </button>
+        </div>
+      </div>
+
       <div class="overlay" id="overOverlay" hidden>
         <div class="overlay-card">
           <p class="kicker" id="overKicker">
-            <span class="en">Doors closed</span>
-            <span class="zh">車門已關閉</span>
+            <span class="en" id="overKickEn">Doors closed</span>
+            <span class="zh" id="overKickZh">車門已關閉</span>
           </p>
           <div class="over-score" id="overScore">0</div>
           <p class="over-meta" id="overMeta"></p>
@@ -159,6 +303,10 @@
             <span class="zh" id="overZh"></span>
           </p>
           <div class="over-actions">
+            <button type="button" id="nextBtn" class="cta" hidden>
+              <span class="en">Next level</span>
+              <span class="zh">下一關</span>
+            </button>
             <button type="button" id="shareBtn" class="cta cta-secondary">
               <span class="en">Challenge a friend</span>
               <span class="zh">挑戰朋友</span>
@@ -168,8 +316,12 @@
               <span class="zh" id="copyBtnZh">複製挑戰連結</span>
             </button>
             <button type="button" id="retryBtn" class="cta">
-              <span class="en">One more train</span>
-              <span class="zh">再等一班</span>
+              <span class="en">Try again</span>
+              <span class="zh">再試一次</span>
+            </button>
+            <button type="button" id="levelsBtn" class="ghost-btn">
+              <span class="en">All levels</span>
+              <span class="zh">全部關卡</span>
             </button>
           </div>
         </div>

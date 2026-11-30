@@ -1,20 +1,30 @@
 # Please Stand Back / 請勿靠近車門
 
-A last-second MTR door-dash game. Later is better. Too late is humiliation.
+A short, sarcastic MTR campaign. Later is better. Too late is humiliation. Do not sit in a 關愛座.
 
 **Play now:** https://compassedward1223.github.io/please-stand-back/
 
 ## How to play
 
-The train doors will close. Tap **DASH / 衝** (or press Space / Enter) and slip through at the last possible moment.
+Tap **DASH / 衝** or **RUSH / 搶** (or press Space / Enter). On Packed Car, step **LEFT / 左** and **RIGHT / 右** first (arrow keys work too).
 
-- The later you go, the higher the score.
-- A streak bonus grows with every train you board.
-- Too late, and you are left on the platform. One miss ends the run.
-- Your personal best is saved on this device.
-- Share a challenge link or prefilled text so a friend can try to beat your score.
+Your personal best for each level is saved on this device. Clear a level to unlock the next. Share a challenge link so a friend can try to beat your score on that level.
 
 No accounts. No app install. Works in a mobile or desktop browser (best in portrait on a phone).
+
+## Levels
+
+### Boarding
+
+1. **Mind the Gap / 請小心月台空隙** — Classic last-second boarding. Let passengers off first. Later scores more.
+2. **Faster Closing / 車門加快** — The same dash, with much less time.
+3. **Packed Car / 逼爆車廂** — The doorway is crowded. Move into the gap, then dash. Do not dash into a person.
+4. **Queue-Cutter / 有人搶閘** — A rival wants your sliver of door. Go late, but go first.
+
+### Seat rush
+
+5. **Watch the Bags / 睇實個袋** — A full car. Tells (a look at the door, a bag lifted, a lean) mean get ready. Rush only when they actually stand. A fake stand will embarrass you.
+6. **Priority Seat / 關愛座** — Same rush. Priority seats are clearly marked. If you take one, you fall, and a stern older passenger will point a cane and scold you. The joke is on you.
 
 ## Languages
 
