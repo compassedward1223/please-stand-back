@@ -79,10 +79,17 @@
                 </div>
                 <div class="doorway">
                   <div class="car-interior">
-                    <div class="handhold"></div>
-                    <div class="handhold"></div>
+                    <div class="car-ceiling" aria-hidden="true"><span class="led"></span><span class="led"></span></div>
+                    <div class="car-ad-rail" aria-hidden="true"><span class="ad ad-a"></span><span class="ad ad-b"></span></div>
+                    <div class="car-windows" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <div class="car-strap-rail" aria-hidden="true">
+                      <span class="strap"></span><span class="strap"></span><span class="strap"></span><span class="strap"></span>
+                    </div>
+                    <div class="car-pole left" aria-hidden="true"></div>
+                    <div class="car-pole right" aria-hidden="true"></div>
+                    <div class="car-floor" aria-hidden="true"></div>
+                    <div class="car-far-bench" id="boardSeatRow"></div>
                     <div class="car-bg" id="carBg"></div>
-                    <div class="seat-row" id="boardSeatRow"></div>
                     <div class="arguers" id="arguers" hidden>
                       <div class="npc npc-arguer a" data-kind="arguer">
                         <div class="npc-body"><div class="npc-head"></div><div class="npc-hair"></div><div class="npc-torso t-teal"></div><div class="npc-arm l"></div><div class="npc-arm r gesturing"></div><div class="npc-legs"></div></div>
@@ -144,11 +151,13 @@
 
         <!-- SEAT-RUSH: inside the car -->
         <div class="car-cabin" id="carCabin" hidden>
+          <div class="cabin-ceiling" aria-hidden="true"><span class="led"></span><span class="led"></span></div>
+          <div class="cabin-ad-rail" aria-hidden="true"><span class="ad ad-c"></span><span class="ad ad-d"></span><span class="ad ad-e"></span></div>
           <div class="cabin-windows">
             <span></span><span></span><span></span><span></span>
           </div>
-          <div class="cabin-holds">
-            <span></span><span></span><span></span><span></span><span></span>
+          <div class="cabin-strap-rail" aria-hidden="true">
+            <span class="strap"></span><span class="strap"></span><span class="strap"></span><span class="strap"></span><span class="strap"></span>
           </div>
           <div class="cabin-bg" id="cabinBg"></div>
           <div class="seat-bank" id="seatBank"></div>
@@ -260,6 +269,10 @@
       <div class="overlay" id="selectOverlay" hidden>
         <div class="overlay-card select-card">
           <p class="kicker"><span class="en">Choose a level</span><span class="zh">選擇關卡</span></p>
+          <div class="challenge" id="selectChallenge" hidden>
+            <span class="en" id="selectChallengeEn"></span>
+            <span class="zh" id="selectChallengeZh"></span>
+          </div>
           <div class="level-list" id="levelList"></div>
           <button type="button" id="backTitleBtn" class="ghost-btn">
             <span class="en">Back</span><span class="zh">返回</span>

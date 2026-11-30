@@ -4,10 +4,14 @@
   const STORAGE = {
     lang: "psb-lang-v1",
     mute: "psb-mute-v1",
-    unlock: "psb-v2-unlock",
+    unlock: "psb-v3-unlock",
+    unlockV2: "psb-v2-unlock",
     bests: "psb-v2-bests",
     cleared: "psb-v2-cleared",
   };
+
+  const LEGACY_LEVEL_IDS = ["gap", "faster", "packed", "rival", "bags", "priority"];
+
 
   const LEVELS = [
     {
@@ -33,8 +37,8 @@
       zh: "車門加快",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "Door-close speed changes from train to train. Some are ordinary. Some are super fast. Let people off first.",
-      howZh: "每班車關門速度唔同。有啲正常，有啲快到嚇人。仍然要先讓人落車。",
+      howEn: "Close speed varies a little from train to train — some ordinary, some only mildly faster. Let people off first. Stay late, but the window is fair.",
+      howZh: "每班車關門速度會有啲變化——大多正常，有啲只係快少少。仍然要先讓人落車。可以遲，但唔會無理。",
       goal: 4,
       closeStart: 980,
       closeStep: 35,
@@ -61,23 +65,6 @@
       alight: true,
       threshold: 0.86,
       argueChance: 0.6,
-    },
-    {
-      id: "rival",
-      act: "board",
-      en: "Queue-Cutter",
-      zh: "有人搶閘",
-      actEn: "Boarding",
-      actZh: "上車",
-      howEn: "A rival wants your sliver of door. Let people off, then go late — but go first.",
-      howZh: "有人想搶你嗰條縫。先讓人落車，遲啲衝——但要衝得比佢快。",
-      goal: 3,
-      closeStart: 1280,
-      closeStep: 40,
-      closeMin: 820,
-      rival: true,
-      alight: true,
-      threshold: 0.92,
     },
     {
       id: "bags",
@@ -285,6 +272,7 @@
     levelsBtn: $("levelsBtn"), backTitleBtn: $("backTitleBtn"),
     briefStartBtn: $("briefStartBtn"), briefBackBtn: $("briefBackBtn"),
     challengeBanner: $("challengeBanner"), challengeEn: $("challengeEn"), challengeZh: $("challengeZh"),
+    selectChallenge: $("selectChallenge"), selectChallengeEn: $("selectChallengeEn"), selectChallengeZh: $("selectChallengeZh"),
     ledStation: $("ledStation"), ledBound: $("ledBound"), ledBoard: document.querySelector(".led-board"),
     overScore: $("overScore"), overMeta: $("overMeta"),
     overEn: $("overEn"), overZh: $("overZh"),
@@ -352,6 +340,9 @@
   function overallBest() {
     return LEVELS.reduce((s, L) => s + (state.bests[L.id] || 0), 0);
   }
+  function campaignComplete() {
+    return LEVELS.every((x) => state.cleared[x.id]);
+  }
 
   function later(ms, fn) {
     const id = setTimeout(fn, ms);
@@ -382,9 +373,9 @@
   const BG_HAIR = ["h-black", "h-brown", "h-dark", "h-silver"];
   const BG_TORSO = ["t-sky", "t-plum", "t-grey", "t-olive", "t-sand", "t-teal", "t-wine", "t-navy-coat"];
 
-  function populateCarBg() {
+  function populateCarBg(opts) {
     if (!el.carBg || !el.boardSeatRow) return;
-    const packed = !!(level() && level().packed);
+    const packed = !!(opts && opts.packed) || !!(state.screen === "play" && level() && level().packed);
     el.boardSeatRow.innerHTML = "";
     const sitN = packed ? 4 : 3;
     for (let i = 0; i < sitN; i++) {
@@ -395,8 +386,8 @@
     }
     el.carBg.innerHTML = "";
     const stands = packed
-      ? [[18, 28, true], [32, 22, false], [62, 20, true], [76, 30, false]]
-      : [[22, 26, true], [70, 24, true]];
+      ? [[20, 14, true], [34, 10, false], [60, 10, true], [76, 14, false]]
+      : [[22, 12, true], [72, 12, true]];
     stands.forEach(([left, bottom, pole], i) => {
       const n = document.createElement("div");
       n.className = "bg-standee npc" + (pole ? " is-pole" : "");
@@ -463,13 +454,32 @@
     },
   ];
 
+  function migrateUnlockFromV2(raw) {
+    const oldIdx = parseInt(raw, 10);
+    if (!Number.isFinite(oldIdx) || oldIdx <= 0) return 0;
+    const had = new Set(LEGACY_LEVEL_IDS.slice(0, Math.min(oldIdx, LEGACY_LEVEL_IDS.length - 1) + 1));
+    // Map the old highest playable index onto the five-level campaign (Queue-Cutter dropped).
+    if (had.has("priority")) return LEVELS.findIndex((L) => L.id === "priority");
+    if (had.has("bags")) return LEVELS.findIndex((L) => L.id === "bags");
+    if (had.has("rival")) return LEVELS.findIndex((L) => L.id === "bags"); // packed was cleared
+    if (had.has("packed")) return LEVELS.findIndex((L) => L.id === "packed");
+    if (had.has("faster")) return LEVELS.findIndex((L) => L.id === "faster");
+    return 0;
+  }
+
   function loadProgress() {
-    const u = parseInt(localStorage.getItem(STORAGE.unlock) || "0", 10);
-    state.unlocked = Number.isFinite(u) && u > 0 ? Math.min(u, LEVELS.length - 1) : 0;
     try { state.bests = JSON.parse(localStorage.getItem(STORAGE.bests) || "{}") || {}; }
     catch (_) { state.bests = {}; }
     try { state.cleared = JSON.parse(localStorage.getItem(STORAGE.cleared) || "{}") || {}; }
     catch (_) { state.cleared = {}; }
+    const v3 = localStorage.getItem(STORAGE.unlock);
+    if (v3 != null && v3 !== "") {
+      const u = parseInt(v3, 10);
+      state.unlocked = Number.isFinite(u) && u > 0 ? Math.min(u, LEVELS.length - 1) : 0;
+    } else {
+      state.unlocked = migrateUnlockFromV2(localStorage.getItem(STORAGE.unlockV2) || "0");
+      saveProgress();
+    }
   }
   function saveProgress() {
     localStorage.setItem(STORAGE.unlock, String(state.unlocked));
@@ -663,7 +673,10 @@
     el.takeaway.hidden = true;
     el.player.className = "player";
     el.train.className = "train";
+    if (el.arguers) el.arguers.hidden = true;
+    el.boardRival.hidden = true;
     setOpen(1);
+    populateCarBg({ packed: false });
     setScoreHud();
     say(pickLine("start"));
     updateChallengeBanner();
@@ -678,10 +691,19 @@
     el.app.classList.remove("is-play");
     setMode("board");
     hideOverlays();
+    el.train.className = "train";
+    el.player.className = "player";
+    el.boardRival.hidden = true;
+    el.takeaway.hidden = true;
+    if (el.arguers) el.arguers.hidden = true;
+    setOpen(1);
+    populateCarBg({ packed: false });
+    updateLed();
     el.selectOverlay.hidden = false;
     armDash(false);
     el.verdict.hidden = true;
     setScoreHud();
+    updateChallengeBanner();
     renderLevelList();
   }
 
@@ -1022,20 +1044,20 @@
       bucket = "normal";
     } else {
       const r = Math.random();
-      if (r < 0.40) bucket = "normal";
-      else if (r < 0.72) bucket = "fast";
-      else bucket = "super";
+      if (r < 0.62) bucket = "normal";
+      else if (r < 0.95) bucket = "fast";
+      else bucket = "super"; // rare mild-brisk, not a brutal slam
       const hist = state.recentCloses || [];
       if (hist.length >= 2 && hist[hist.length - 1] === bucket && hist[hist.length - 2] === bucket) {
-        bucket = bucket === "super" ? "normal" : "super";
+        bucket = "normal";
       }
     }
     state.closeBucket = bucket;
     state.recentCloses = (state.recentCloses || []).concat(bucket);
     el.app.dataset.closeBucket = bucket;
-    if (bucket === "normal") return 1320 + Math.random() * 240;
-    if (bucket === "fast") return 860 + Math.random() * 160;
-    return 560 + Math.random() * 120;
+    if (bucket === "normal") return 1450 + Math.random() * 230; // 1450-1680
+    if (bucket === "fast") return 1150 + Math.random() * 170;  // 1150-1320, mildly faster
+    return 1000 + Math.random() * 120; // rare "brisk" 1000-1120 — never the old 560-680 super
   }
 
   function startClosing() {
@@ -1120,6 +1142,46 @@
     return Math.round(base * (1 + boarded * 0.25));
   }
 
+  function rectsOverlap(a, b, shrink) {
+    const s = shrink == null ? 6 : shrink;
+    return a.left + s < b.right && a.right - s > b.left && a.top + s < b.bottom && a.bottom - s > b.top;
+  }
+
+  function packedDashBlocked() {
+    if (!level() || !level().packed) return false;
+    const player = el.player && el.player.getBoundingClientRect();
+    const doors = el.doors && el.doors.getBoundingClientRect();
+    if (!player || !doors || player.width < 2) {
+      return state.blockedLanes.has(state.lane);
+    }
+    const open = Math.max(0, Math.min(1, state.open));
+    const gapLeft = doors.left + doors.width * 0.5 * (1 - open);
+    const gapRight = doors.right - doors.width * 0.5 * (1 - open);
+    const doorGap = {
+      left: gapLeft + 2,
+      right: gapRight - 2,
+      top: doors.top + doors.height * 0.15,
+      bottom: doors.bottom + 16,
+    };
+    const laneCol = {
+      left: player.left - 8,
+      right: player.right + 8,
+      top: Math.min(player.top, doorGap.top) - 8,
+      bottom: player.bottom,
+    };
+    const people = el.alighters ? [...el.alighters.querySelectorAll(".alighter")] : [];
+    for (const n of people) {
+      if (n.hidden) continue;
+      if (n.classList.contains("exit-left") || n.classList.contains("exit-right")) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const inDoor = rectsOverlap(r, doorGap, 4);
+      const inLane = rectsOverlap(r, laneCol, 8);
+      if (inDoor || inLane) return true;
+    }
+    return state.blockedLanes.has(state.lane);
+  }
+
   function onDash(ev) {
     if (ev) ev.preventDefault();
     if (state.screen !== "play" || state.dashLocked) return;
@@ -1131,7 +1193,7 @@
     }
     if (state.phase !== "wait" && state.phase !== "closing") return;
     const r = state.phase === "wait" ? 0 : closeProgress();
-    if (L.packed && state.blockedLanes.has(state.lane)) {
+    if (L.packed && packedDashBlocked()) {
       resolveBoard(r, false, "packedFail");
       return;
     }
@@ -1314,7 +1376,7 @@
       const node = makeSeatNode(i, item.priority, hairs[i], colors[i]);
       bay.appendChild(node);
       state.seats.push({
-        i, priority: item.priority, occupied: true, el: node, sitter: node.querySelector(".sitter"),
+        i, priority: item.priority, occupied: true, wonByPlayer: false, el: node, sitter: node.querySelector(".sitter"),
       });
     });
     flushBay();
@@ -1333,15 +1395,35 @@
     state.seatQueue = q;
   }
 
+  function occupyWonSeat(seat) {
+    if (!seat || !seat.el) return;
+    seat.occupied = true;
+    seat.wonByPlayer = true;
+    seat.el.classList.remove("is-empty");
+    const sitter = seat.sitter || seat.el.querySelector(".sitter");
+    if (!sitter) return;
+    seat.sitter = sitter;
+    sitter.className = "sitter is-player-won";
+    sitter.hidden = false;
+    const hair = sitter.querySelector(".npc-hair");
+    const torso = sitter.querySelector(".npc-torso");
+    if (hair) hair.className = "npc-hair h-black";
+    if (torso) torso.className = "npc-torso t-sky";
+    // Match the player's navy coat more closely
+    if (torso) torso.style.background = "#1c3a5a";
+    const bag = sitter.querySelector(".sitter-bag");
+    if (bag) bag.style.display = "";
+  }
+
   function pickSeat(kind) {
-    const occupied = state.seats.filter((s) => s.occupied);
+    const occupied = state.seats.filter((s) => s.occupied && !s.wonByPlayer);
     const pool = kind === "priority"
       ? occupied.filter((s) => s.priority)
       : occupied.filter((s) => !s.priority);
     const list = pool.length ? pool : occupied;
     if (!list.length) {
       state.seats.forEach((s) => {
-        if (!s.occupied) {
+        if (!s.occupied && !s.wonByPlayer) {
           s.occupied = true;
           s.el.classList.remove("is-empty");
           s.sitter.className = "sitter";
@@ -1612,6 +1694,7 @@
         moveToSeat(el.playerCabin, seat, true, 180);
         later(180, () => el.playerCabin.classList.add("is-sat"));
       }
+      occupyWonSeat(seat);
       el.fx.className = "fx flash-good";
       sfxSuccess("seatWin");
       haptic(12);
@@ -1797,7 +1880,7 @@
     }
     recordScore();
     state.didClear = true;
-    const all = LEVELS.every((x) => state.cleared[x.id]);
+    const all = campaignComplete();
     const endLine = all ? pickLine("campaign") : pickLine("cleared");
     const merged = line ? { en: `${line.en} ${endLine.en}`, zh: `${line.zh} ${endLine.zh}` } : endLine;
     showOver(true, merged, all);
@@ -1912,31 +1995,44 @@
     const raw = params.get("beat");
     const lv = params.get("lv");
     const n = raw ? parseInt(raw, 10) : 0;
+    // Dropped levels (e.g. Queue-Cutter / rival) must not auto-start or appear. Fall back to the menu.
+    const dropped = lv && !LEVELS.some((L) => L.id === lv);
     const known = LEVELS.find((L) => L.id === lv);
-    if ((Number.isFinite(n) && n > 0) || known) {
+    if (dropped) {
+      state.challenge = null;
+    } else if ((Number.isFinite(n) && n > 0) || known) {
       state.challenge = { beat: Number.isFinite(n) && n > 0 ? n : 0, lv: known ? known.id : null };
     }
     updateChallengeBanner();
   }
+  function setChallengeText(enNode, zhNode, en, zh) {
+    if (!enNode || !zhNode) return;
+    enNode.innerHTML = en;
+    zhNode.innerHTML = zh;
+  }
   function updateChallengeBanner() {
     const c = state.challenge;
+    const banners = [el.challengeBanner, el.selectChallenge].filter(Boolean);
     if (!c || (!c.beat && !c.lv)) {
-      el.challengeBanner.hidden = true;
+      banners.forEach((n) => { n.hidden = true; });
       return;
     }
     const L = c.lv ? LEVELS.find((x) => x.id === c.lv) : null;
     const scoreBit = c.beat ? formatNum(c.beat) : "";
+    let en, zh;
     if (L && c.beat) {
-      el.challengeEn.innerHTML = `Beat <strong>${scoreBit}</strong> on ${L.en}.`;
-      el.challengeZh.innerHTML = `喺「${L.zh}」挑戰 <strong>${scoreBit}</strong> 分。你得唔得？`;
+      en = `Beat <strong>${scoreBit}</strong> on ${L.en}.`;
+      zh = `喺「${L.zh}」挑戰 <strong>${scoreBit}</strong> 分。你得唔得？`;
     } else if (L) {
-      el.challengeEn.innerHTML = `A commuter challenged you on ${L.en}.`;
-      el.challengeZh.innerHTML = `有人挑戰你玩「${L.zh}」。`;
+      en = `A commuter challenged you on ${L.en}.`;
+      zh = `有人挑戰你玩「${L.zh}」。`;
     } else {
-      el.challengeEn.innerHTML = `A commuter scored <strong>${scoreBit}</strong>. Beat them.`;
-      el.challengeZh.innerHTML = `有人拿咗 <strong>${scoreBit}</strong> 分。你得唔得？`;
+      en = `A commuter scored <strong>${scoreBit}</strong>. Beat them.`;
+      zh = `有人拿咗 <strong>${scoreBit}</strong> 分。你得唔得？`;
     }
-    el.challengeBanner.hidden = false;
+    setChallengeText(el.challengeEn, el.challengeZh, en, zh);
+    setChallengeText(el.selectChallengeEn, el.selectChallengeZh, en, zh);
+    banners.forEach((n) => { n.hidden = false; });
   }
 
   // ---- events ----
@@ -2010,7 +2106,8 @@
   applyMute();
   readChallenge();
   setScoreHud();
-  showTitle();
+  // Plain load / refresh always opens the level-select menu. Never auto-start a level.
+  showSelect();
 
   window.__PSB__ = {
     forceClose: "",
@@ -2052,8 +2149,13 @@
         blockers: document.querySelectorAll(".alighter.is-blocking, .crowd-npc.is-blocking").length,
         scold: !!(el.scold && !el.scold.hidden),
         fall: !!(el.playerCabin && el.playerCabin.classList.contains("is-fall")),
+        dashBlocked: packedDashBlocked(),
+        wonSeats: (state.seats || []).filter((s) => s.wonByPlayer).map((s) => s.i),
+        unlocked: state.unlocked,
+        levelIds: LEVELS.map((L) => L.id),
       };
     },
+    blockedNow() { return packedDashBlocked(); },
     start(id, opts) {
       const i = LEVELS.findIndex((L) => L.id === id);
       if (i < 0) return false;
@@ -2066,5 +2168,6 @@
     },
     dash() { onDash(); },
     step(dir) { stepLane(dir); },
+    spawnAlighter(opts) { spawnAlighter(opts || {}); },
   };
 })();
