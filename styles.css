@@ -380,7 +380,7 @@ button {
   position: absolute;
   left: 10%;
   right: 10%;
-  top: 52%;
+  top: 51%;
   height: 22%;
   display: flex;
   justify-content: space-evenly;
@@ -1321,7 +1321,7 @@ button {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #d8dce0 0 12%, #ecece8 12% 40%, #3e4e68 40% 44%, #5a6a88 44% 100%);
+    linear-gradient(180deg, #d8dce0 0 12%, #ecece8 12% 38%, #3e4e68 38% 42%, #5a6a88 42% 100%);
   z-index: 3;
   overflow: hidden;
 }
@@ -1379,7 +1379,7 @@ button {
 }
 .cabin-pole {
   position: absolute;
-  top: 28%;
+  top: 56%;
   bottom: 6%;
   width: 7px;
   margin-left: -3px;
@@ -1424,13 +1424,13 @@ button {
   position: absolute;
   left: 3%;
   right: 3%;
-  top: 48%;
-  height: 20%;
+  top: 37%;
+  height: 21%;
   display: flex;
   justify-content: center;
   align-items: flex-end;
   z-index: 4;
-  gap: 0;
+  gap: 12px;
 }
 .seat-bay {
   display: flex;

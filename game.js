@@ -802,6 +802,31 @@
     return [0, 1, 2].filter((lane) => !state.blockedLanes.has(lane));
   }
 
+  // Lanes already taken or being walked into. In-flight alighters count,
+  // so a later wave or the clumsy trap cannot seal the last gap.
+  function reservedLanes() {
+    const reserved = new Set(state.blockedLanes);
+    if (!el.alighters) return reserved;
+    for (const n of el.alighters.querySelectorAll(".alighter")) {
+      if (n.hidden) continue;
+      if (n.classList.contains("exit-left") || n.classList.contains("exit-right")) continue;
+      if (n.dataset.blocker !== "1") continue;
+      const raw = n.dataset.lane;
+      if (raw === "0" || raw === "1" || raw === "2") reserved.add(Number(raw));
+    }
+    return reserved;
+  }
+
+  function openDirections() {
+    const reserved = reservedLanes();
+    return [0, 1, 2].filter((lane) => !reserved.has(lane));
+  }
+
+  function wouldSealLastGap(lane) {
+    const reserved = reservedLanes();
+    return !reserved.has(lane) && reserved.size >= 2;
+  }
+
   function refreshGapLane() {
     const open = openLanes();
     state.gapLane = open.includes(state.lane) ? state.lane : (open[0] ?? -1);
@@ -811,6 +836,7 @@
 
   function setupPacked() {
     state.blockedLanes = new Set();
+    state.packedKeptOpen = null;
     el.crowd.innerHTML = "";
     el.alighters.innerHTML = "";
     if (!level().packed) {
@@ -830,11 +856,18 @@
     const lane = opts.lane;
     const clumsy = !!opts.clumsy;
     const becomeBlocker = !!opts.becomeBlocker;
+    if (becomeBlocker && (lane === 0 || lane === 1 || lane === 2) && !opts.force && wouldSealLastGap(lane)) {
+      return null;
+    }
     const atMs = opts.atMs || 0;
     const walkMs = opts.walkMs || 450;
     const telegraph = clumsy ? 340 : (opts.telegraph || 70);
     const a = document.createElement("div");
     a.className = "alighter is-in-door" + (clumsy ? " is-clumsy" : "");
+    if (becomeBlocker && (lane === 0 || lane === 1 || lane === 2)) {
+      a.dataset.blocker = "1";
+      a.dataset.lane = String(lane);
+    }
     a.style.left = (opts.startLeft != null ? opts.startLeft : 50) + "%";
     a.innerHTML = npcInner(
       BG_HAIR[Math.floor(Math.random() * BG_HAIR.length)],
@@ -871,12 +904,12 @@
     });
   }
 
-  function schedulePackedWave(atMs, count) {
+  function schedulePackedWave(atMs, count, pool) {
     later(atMs, () => {
       if (state.phase !== "closing") return;
-      const open = openLanes();
-      const maxBlock = Math.max(0, open.length - 1);
-      const n = Math.min(count, maxBlock);
+      const allowed = (pool || [0, 1, 2]).filter((lane) => lane !== state.packedKeptOpen);
+      const open = openDirections().filter((lane) => allowed.includes(lane) && !wouldSealLastGap(lane));
+      const n = Math.min(count, open.length);
       if (!n) return;
       const lanes = shuffle(open).slice(0, n);
       lanes.forEach((lane, i) => {
@@ -893,15 +926,31 @@
 
   function schedulePackedWaves() {
     if (!level().packed) return;
+    if (window.__PSB__ && window.__PSB__.holdWaves) return;
     const dur = state.closeDuration;
+    // Pin one dashable direction for this train, then budget waves and the
+    // clumsy trap into the other two so the last gap is never sealed and the
+    // late clumsy passenger still appears on most trains.
+    const keptOpen = [0, 1, 2][Math.floor(Math.random() * 3)];
+    state.packedKeptOpen = keptOpen;
+    const blockable = [0, 1, 2].filter((lane) => lane !== keptOpen);
+    const forceClumsy = !!(window.__PSB__ && window.__PSB__.forceClumsy);
+    const wantClumsy = forceClumsy || Math.random() < 0.72;
+    let clumsyLane = null;
+    if (wantClumsy) {
+      const preferPlayer = blockable.includes(state.lane) && Math.random() < 0.75;
+      clumsyLane = preferPlayer ? state.lane : blockable[Math.floor(Math.random() * blockable.length)];
+    }
+    const wavePool = blockable.filter((lane) => lane !== clumsyLane);
+
     const w1t = dur * (0.06 + Math.random() * 0.10);
-    const w1n = 1 + (Math.random() < 0.7 ? 1 : 0);
-    schedulePackedWave(w1t, w1n);
+    const w1n = Math.min(wavePool.length, 1 + (Math.random() < 0.7 ? 1 : 0));
+    if (w1n) schedulePackedWave(w1t, w1n, wavePool);
     const w2t = dur * (0.26 + Math.random() * 0.14);
     const w2n = Math.random() < 0.3 ? 0 : (Math.random() < 0.55 ? 1 : 2);
-    if (w2n) schedulePackedWave(w2t, w2n);
-    const forceClumsy = !!(window.__PSB__ && window.__PSB__.forceClumsy);
-    if (forceClumsy || Math.random() < 0.72) {
+    if (w2n && wavePool.length) schedulePackedWave(w2t, w2n, wavePool);
+
+    if (clumsyLane != null) {
       const telegraph = 340;
       const walk = 420;
       const need = telegraph + walk;
@@ -912,12 +961,9 @@
         : Math.max(120, dur - need - 80);
       later(start, () => {
         if (state.phase !== "closing") return;
-        const open = openLanes();
-        if (!open.length) return;
-        const preferPlayer = open.includes(state.lane) && Math.random() < 0.75;
-        const lane = preferPlayer ? state.lane : open[Math.floor(Math.random() * open.length)];
+        if (wouldSealLastGap(clumsyLane) || clumsyLane === state.packedKeptOpen) return;
         spawnAlighter({
-          lane,
+          lane: clumsyLane,
           clumsy: true,
           becomeBlocker: true,
           atMs: 0,
@@ -1151,23 +1197,18 @@
     if (!level() || !level().packed) return false;
     const player = el.player && el.player.getBoundingClientRect();
     const doors = el.doors && el.doors.getBoundingClientRect();
-    if (!player || !doors || player.width < 2) {
+    if (!player || player.width < 2) {
       return state.blockedLanes.has(state.lane);
     }
-    const open = Math.max(0, Math.min(1, state.open));
-    const gapLeft = doors.left + doors.width * 0.5 * (1 - open);
-    const gapRight = doors.right - doors.width * 0.5 * (1 - open);
-    const doorGap = {
-      left: gapLeft + 2,
-      right: gapRight - 2,
-      top: doors.top + doors.height * 0.15,
-      bottom: doors.bottom + 16,
-    };
-    const laneCol = {
-      left: player.left - 8,
-      right: player.right + 8,
-      top: Math.min(player.top, doorGap.top) - 8,
-      bottom: player.bottom,
+    // Only the player's chosen lane, from the doorway down the dash path.
+    // The whole door gap is not a hitbox — people in other lanes, still
+    // peeling off to the side, or walking away must not count.
+    const inset = 4;
+    const path = {
+      left: player.left + inset,
+      right: player.right - inset,
+      top: doors ? doors.top + doors.height * 0.12 : player.top - 180,
+      bottom: player.bottom - 4,
     };
     const people = el.alighters ? [...el.alighters.querySelectorAll(".alighter")] : [];
     for (const n of people) {
@@ -1175,9 +1216,7 @@
       if (n.classList.contains("exit-left") || n.classList.contains("exit-right")) continue;
       const r = n.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
-      const inDoor = rectsOverlap(r, doorGap, 4);
-      const inLane = rectsOverlap(r, laneCol, 8);
-      if (inDoor || inLane) return true;
+      if (rectsOverlap(r, path, 2)) return true;
     }
     return state.blockedLanes.has(state.lane);
   }
@@ -1343,14 +1382,13 @@
     const hairs = ["h-black", "h-brown", "h-dark", "h-silver", "h-black"];
     el.seatBank.innerHTML = "";
     state.seats = [];
-    // Sectioned urban-line bays: [關愛座] | pole | [3 regular] | pole | [關愛座]
+    // Sectioned urban-line bays: [關愛座]  [3 regular]  [關愛座]
+    // Rear poles behind the benches (between seats and windows) are omitted.
     const layout = [
       { type: "seat", priority: true },
-      { type: "pole" },
       { type: "seat", priority: false },
       { type: "seat", priority: false },
       { type: "seat", priority: false },
-      { type: "pole" },
       { type: "seat", priority: true },
     ];
     let seatIndex = 0;
@@ -2112,6 +2150,7 @@
   window.__PSB__ = {
     forceClose: "",
     forceClumsy: false,
+    holdWaves: false,
     get() {
       return {
         screen: state.screen,
@@ -2150,6 +2189,9 @@
         scold: !!(el.scold && !el.scold.hidden),
         fall: !!(el.playerCabin && el.playerCabin.classList.contains("is-fall")),
         dashBlocked: packedDashBlocked(),
+        reserved: [...reservedLanes()],
+        openDirs: openDirections(),
+        keptOpen: state.packedKeptOpen,
         wonSeats: (state.seats || []).filter((s) => s.wonByPlayer).map((s) => s.i),
         unlocked: state.unlocked,
         levelIds: LEVELS.map((L) => L.id),
