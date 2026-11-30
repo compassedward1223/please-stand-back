@@ -263,14 +263,16 @@ button {
   z-index: 0;
 }
 .car-interior {
+  position: relative;
   height: 100%;
   background:
-    linear-gradient(180deg, #2a2018 0%, #1c1612 40%, #3a2a20 40%, #2a1e16 100%);
+    linear-gradient(180deg, #d4d0c8 0 28%, #b8b4ac 28% 31%, #4a4a50 31% 34%, #6a6a68 34% 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 10%;
-  gap: 8px;
+  padding-top: 8%;
+  gap: 6px;
+  overflow: hidden;
 }
 .handhold {
   width: 18px;
@@ -279,15 +281,58 @@ button {
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
   opacity: 0.7;
+  z-index: 3;
 }
+.car-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.bg-standee {
+  position: absolute;
+  width: 30px;
+  height: 58px;
+  z-index: 2;
+  transform-origin: 50% 100%;
+}
+.bg-standee .npc-body {
+  transform: scale(0.8);
+  transform-origin: 50% 100%;
+}
+.bg-standee.is-pole .npc-arm.l { transform: rotate(-70deg) translateY(-4px); }
+.bg-standee.is-pole .npc-arm.r { transform: rotate(20deg); }
 .seat-row {
+  position: relative;
   margin-top: auto;
-  margin-bottom: 12%;
-  width: 70%;
-  height: 18%;
-  background: #7a2a22;
-  border-radius: 4px 4px 0 0;
-  opacity: 0.85;
+  margin-bottom: 8%;
+  width: 78%;
+  height: 22%;
+  background:
+    linear-gradient(180deg, #2a3a68 0 30%, #1a2448 30%);
+  border-radius: 3px 3px 0 0;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.1), inset 0 -3px 0 #141c3a;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-end;
+  z-index: 2;
+  opacity: 1;
+}
+.bg-sitter {
+  position: relative;
+  width: 28px;
+  height: 48px;
+  flex: 0 0 28px;
+}
+.bg-sitter .npc-body {
+  transform: scale(0.72);
+  transform-origin: 50% 100%;
+}
+.bg-sitter .npc-legs {
+  clip-path: none;
+  border-radius: 2px;
+  height: 10px;
+  top: 48px;
 }
 
 .door {
@@ -957,13 +1002,50 @@ button {
 .alighters { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 .alighter {
   position: absolute;
-  bottom: 48%;
+  bottom: 52%;
   left: 50%;
   width: 38px;
   height: 74px;
   margin-left: -19px;
-  transform: translateY(-10%);
-  transition: transform 0.55s ease-in, opacity 0.55s ease-in;
+  transform: translateY(-8%);
+  transition: left 0.45s linear, bottom 0.45s linear, transform 0.45s ease, opacity 0.45s ease;
+  z-index: 6;
+}
+.alighter.is-in-door {
+  bottom: 51%;
+  z-index: 7;
+}
+.alighter.is-clumsy {
+  animation: clumsyWobble 0.28s ease-in-out infinite;
+  z-index: 8;
+  width: 42px;
+  height: 78px;
+}
+.alighter.is-clumsy .npc-arm.l { transform: rotate(-80deg); }
+.alighter.is-clumsy .npc-arm.r { transform: rotate(70deg); }
+.alighter.is-clumsy .clumsy-bag {
+  position: absolute;
+  left: 22px;
+  top: 36px;
+  width: 12px;
+  height: 14px;
+  background: #c45a2a;
+  border-radius: 2px 2px 3px 3px;
+  z-index: 5;
+  transform: rotate(25deg);
+}
+@keyframes clumsyWobble {
+  0%, 100% { transform: rotate(-12deg) translateY(-8%) translateX(-3px); }
+  50% { transform: rotate(14deg) translateY(-1%) translateX(4px); }
+}
+.alighter.is-walking { animation: none; }
+.alighter.lane-0 { left: 28%; }
+.alighter.lane-1 { left: 50%; }
+.alighter.lane-2 { left: 72%; }
+.alighter.is-blocking {
+  bottom: 42%;
+  transform: scale(0.95);
+  animation: none;
   z-index: 6;
 }
 .alighter.exit-left { transform: translate(-110px, 40%) scale(0.92); opacity: 0; }
@@ -1147,7 +1229,7 @@ button {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #1a1814 0 16%, #2a2420 16% 38%, #1c1a16 38%);
+    linear-gradient(180deg, #d8d4cc 0 14%, #2a3a4a 14% 16%, #c8c4ba 16% 38%, #3a3a44 38% 42%, #5c5c5a 42%);
   z-index: 3;
   overflow: hidden;
 }
@@ -1164,8 +1246,35 @@ button {
 .cabin-windows span {
   flex: 1;
   background: linear-gradient(180deg, #6a8a96, #3a5860);
-  box-shadow: inset 0 0 0 3px #3a342c, inset 0 8px 10px rgba(255,255,255,0.15);
+  box-shadow: inset 0 0 0 3px #c8c4ba, inset 0 8px 10px rgba(255,255,255,0.15);
 }
+.cabin-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.cabin-pole {
+  position: absolute;
+  top: 34%;
+  bottom: 6%;
+  width: 6px;
+  margin-left: -3px;
+  background: linear-gradient(90deg, #7a7a78, #d4d4d0, #5a5a58);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+  z-index: 2;
+}
+.cabin-standee {
+  position: absolute;
+  bottom: 7%;
+  width: 34px;
+  height: 72px;
+  margin-left: -17px;
+  z-index: 3;
+}
+.cabin-standee .npc-arm.l { transform: rotate(-55deg); }
+.cabin-standee.is-phone .npc-arm.r { transform: rotate(8deg); }
 .cabin-holds {
   position: absolute;
   top: 36%;
@@ -1189,48 +1298,79 @@ button {
   position: absolute;
   left: 3%;
   right: 3%;
-  top: 44%;
-  height: 28%;
+  top: 48%;
+  height: 20%;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: flex-end;
   z-index: 4;
-  gap: 3px;
+  gap: 0;
+}
+.seat-bay {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  gap: 2px;
+  padding: 0 1px;
+}
+.seat-pole {
+  width: 6px;
+  height: 155%;
+  margin: 0 6px;
+  align-self: flex-end;
+  background: linear-gradient(90deg, #7a7a78, #d0d0cc, #5a5a58);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.22);
+  z-index: 5;
+  pointer-events: none;
 }
 .seat {
   position: relative;
-  flex: 1;
-  height: 100%;
-  background: linear-gradient(180deg, #7a3030 0 18%, #5a2020 18%);
-  border-radius: 6px 6px 0 0;
-  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08);
+  flex: 0 0 48px;
+  width: 48px;
+  height: 78%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #2a3a68 0 22%, #1a2448 22% 100%);
+  border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 0 #141c3a;
 }
 .seat.is-priority {
-  background: linear-gradient(180deg, #2a5a6a 0 18%, #1a3a48 18%);
+  /* Same navy moquette; marked by hanging 關愛座 signage, not a different sofa. */
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 0 #141c3a, 0 0 0 1px rgba(30, 70, 140, 0.45);
 }
-.seat-tag {
+.priority-sign {
   position: absolute;
-  top: 2px; left: 2px; right: 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 7px;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0a3a82;
+  color: #fff;
+  font-size: 6.5px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #d4f0ff;
-  line-height: 1.05;
+  letter-spacing: 0.02em;
+  padding: 2px 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+  line-height: 1.15;
   text-align: center;
-  z-index: 2;
+  z-index: 6;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.35);
   pointer-events: none;
+}
+.priority-sign .en { display: block; font-size: 5.5px; letter-spacing: 0.08em; }
+.priority-sign .zh { display: block; }
+.seat-tag {
+  display: none;
 }
 
 .sitter {
   position: absolute;
   left: 50%;
-  bottom: 6%;
-  width: 34px;
-  height: 58px;
-  margin-left: -17px;
+  bottom: 4%;
+  width: 32px;
+  height: 54px;
+  margin-left: -16px;
   z-index: 3;
   transform-origin: 50% 80%;
   transition: transform 0.28s ease, left 0.35s ease, bottom 0.35s ease, opacity 0.3s;
@@ -1248,10 +1388,6 @@ button {
 .sitter.is-bag .npc-arm.l { transform: rotate(-60deg); }
 .sitter.is-lean { transform: rotate(-18deg) translate(5px, -10px); }
 .sitter.is-half { transform: translateY(-32%) rotate(-10deg); }
-.seat.is-active {
-  box-shadow: 0 0 0 2px var(--yellow), 0 0 16px rgba(255, 209, 0, 0.35);
-  z-index: 5;
-}
 .sitter.is-standing {
   bottom: -8%;
   transform: translateY(-10%) scale(0.96);
@@ -1299,9 +1435,9 @@ button {
   margin-left: -22px;
   transform-origin: 50% 100%;
   z-index: 6;
-  transition: left 0.28s ease, bottom 0.28s ease, transform 0.28s ease;
+  transition: transform 0.22s ease;
 }
-.player-cabin.is-rushing { /* left/bottom set in JS */ }
+.player-cabin.is-rushing { /* left/bottom duration set in JS */ }
 .player-cabin.is-sat { transform: scale(0.9) translateY(8%); }
 .player-cabin.is-fall {
   animation: fallOff 0.55s ease-in forwards;
@@ -1314,14 +1450,60 @@ button {
 
 .seat-rival {
   position: absolute;
-  left: 72%;
+  left: 76%;
   bottom: 4%;
   width: 40px;
   height: 80px;
   margin-left: -20px;
   z-index: 5;
-  transition: left 0.32s ease, bottom 0.32s ease, transform 0.32s ease;
+  transition: transform 0.2s ease;
 }
+.seat-rival.is-kid {
+  width: 28px;
+  height: 56px;
+  margin-left: -14px;
+}
+.seat-rival.is-kid .npc-body { transform: scale(0.76); transform-origin: 50% 100%; }
+.seat-rival.is-bolt {
+  width: 42px;
+  height: 94px;
+  margin-left: -21px;
+  transform: skewX(-6deg);
+}
+.seat-rival.is-bolt.is-racing { transform: skewX(-12deg) scaleY(1.02); }
+.seat-rival.is-racing .npc-arm.l { animation: pumpL 0.18s linear infinite; }
+.seat-rival.is-racing .npc-arm.r { animation: pumpR 0.18s linear infinite; }
+.seat-rival.is-bolt.is-racing .npc-arm.l,
+.seat-rival.is-bolt.is-racing .npc-arm.r { animation-duration: 0.11s; }
+.seat-rival.is-bolt .npc-torso { background: #1a3a28; }
+.seat-rival.is-bolt .bolt-stripe {
+  position: absolute;
+  top: 28px; left: 8px;
+  width: 18px; height: 4px;
+  background: #d8e0d0;
+  border-radius: 1px;
+  z-index: 2;
+}
+@keyframes pumpL {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(-55deg); }
+}
+@keyframes pumpR {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(55deg); }
+}
+.rival-pack {
+  position: absolute;
+  right: 4px;
+  top: 26px;
+  width: 10px;
+  height: 14px;
+  background: #c45a2a;
+  border-radius: 2px;
+  z-index: 0;
+}
+.npc-torso.t-school { background: #d8dce8; }
+.t-school ~ .npc-arm { background: #d8dce8; }
 .food-holder {
   position: absolute;
   left: 32%;

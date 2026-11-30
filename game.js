@@ -33,12 +33,13 @@
       zh: "車門加快",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "The doors are impatient today. So should you be — but not too much. Let people off first.",
-      howZh: "今日車門好急。你都要急——但唔好太急。仍然要先讓人落車。",
+      howEn: "Door-close speed changes from train to train. Some are ordinary. Some are super fast. Let people off first.",
+      howZh: "每班車關門速度唔同。有啲正常，有啲快到嚇人。仍然要先讓人落車。",
       goal: 4,
       closeStart: 980,
       closeStep: 35,
       closeMin: 700,
+      varyClose: true,
       alight: true,
       threshold: 0.92,
       sungChance: 0.3,
@@ -50,12 +51,12 @@
       zh: "逼爆車廂",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "The car is full. Step left or right into the gap, then dash. Do not dash into a person.",
-      howZh: "車廂逼爆。先踏去有空隙嗰邊，再衝。唔好衝入去人堆。",
+      howEn: "People keep getting off as the doors close. Step into a gap, then dash. A late clumsy exit can block your path. Do not dash into a person.",
+      howZh: "車門關閉時仍有人落車。踏入空隙再衝。遲一步嘅笨拙落車客可以堵住你條路。唔好撞到人。",
       goal: 3,
-      closeStart: 1320,
+      closeStart: 1480,
       closeStep: 40,
-      closeMin: 900,
+      closeMin: 1100,
       packed: true,
       alight: true,
       threshold: 0.86,
@@ -85,8 +86,8 @@
       zh: "睇實個袋",
       actEn: "Seat rush",
       actZh: "搶位",
-      howEn: "Tells mean get ready: a look at the door, a bag lifted, a lean. They have to actually stand before you rush. A fake will embarrass you.",
-      howZh: "有提示只係叫你準備：望門口、拎袋、傾前。佢真係企起身先好搶。假動作會令你出醜。",
+      howEn: "Tells mean get ready: a look at the door, a bag lifted, a lean. They have to actually stand before you rush. Rivals each have their own reaction and speed. First to the seat wins. A fake will embarrass you.",
+      howZh: "有提示只係叫你準備：望門口、拎袋、傾前。佢真係企起身先好搶。對手各有反應同速度，誰先到誰贏。假動作會令你出醜。",
       goal: 3,
       includeFake: true,
       includePriority: false,
@@ -176,6 +177,7 @@
     packedFail: [
       { en: "That was a person. They would like their ribs back.", zh: "嗰度係一個人。佢想要返佢條肋骨。" },
       { en: "The gap was the other one. The empty one. Try looking.", zh: "空隙係另一邊。冇人嗰邊。試下睇。" },
+      { en: "They were late. Then they were in the way. Then you were on the platform.", zh: "佢遲咗落車。然後堵住你。然後你留喺月台。" },
     ],
     rivalFail: [
       { en: "They took your sliver. You watched it happen.", zh: "佢搶咗你嗰條縫。你睇住佢發生。" },
@@ -210,7 +212,7 @@
       { en: "Fake stand. You committed. The whole car noticed.", zh: "假動作。你認真咗。全卡都見到。" },
     ],
     seatLate: [
-      { en: "The other commuter tapped sooner. The seat agrees.", zh: "另一位乘客早你一撳。個位同意。" },
+      { en: "They reached the seat first. You can see that from here.", zh: "佢先到個位。你喺呢度都睇到。" },
       { en: "You watched the vacancy become someone else's evening.", zh: "你睇住個空位變成別人嘅夜晚。" },
     ],
     seatWin: [
@@ -293,6 +295,7 @@
     briefHowEn: $("briefHowEn"), briefHowZh: $("briefHowZh"),
     boardSet: $("boardSet"), carCabin: $("carCabin"),
     crowd: $("crowd"), alighters: $("alighters"),
+    carBg: $("carBg"), boardSeatRow: $("boardSeatRow"), cabinBg: $("cabinBg"),
     boardRival: $("boardRival"), gapHint: $("gapHint"),
     takeaway: $("takeaway"), arguers: $("arguers"),
     seatBank: $("seatBank"), aisle: $("aisle"), playerCabin: $("playerCabin"),
@@ -326,6 +329,10 @@
     boundIndex: 0,
     lane: 1,
     gapLane: 1,
+    blockedLanes: new Set(),
+    closeBucket: "",
+    recentCloses: [],
+    race: null,
     rivalDashed: false,
     sungThisClose: false,
     sungOnceLine: false,
@@ -356,6 +363,105 @@
     state.timers = [];
     if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
   }
+
+  function randBetween(lo, hi) {
+    return lo + Math.random() * (hi - lo);
+  }
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function npcInner(hair, torso, extras) {
+    return `<div class="npc-body">${extras || ""}<div class="npc-head"></div><div class="npc-hair ${hair}"></div><div class="npc-torso ${torso}"></div><div class="npc-arm l"></div><div class="npc-arm r"></div><div class="npc-legs"></div></div>`;
+  }
+
+  const BG_HAIR = ["h-black", "h-brown", "h-dark", "h-silver"];
+  const BG_TORSO = ["t-sky", "t-plum", "t-grey", "t-olive", "t-sand", "t-teal", "t-wine", "t-navy-coat"];
+
+  function populateCarBg() {
+    if (!el.carBg || !el.boardSeatRow) return;
+    const packed = !!(level() && level().packed);
+    el.boardSeatRow.innerHTML = "";
+    const sitN = packed ? 4 : 3;
+    for (let i = 0; i < sitN; i++) {
+      const s = document.createElement("div");
+      s.className = "bg-sitter npc";
+      s.innerHTML = npcInner(BG_HAIR[i % BG_HAIR.length], BG_TORSO[(i + 2) % BG_TORSO.length]);
+      el.boardSeatRow.appendChild(s);
+    }
+    el.carBg.innerHTML = "";
+    const stands = packed
+      ? [[18, 28, true], [32, 22, false], [62, 20, true], [76, 30, false]]
+      : [[22, 26, true], [70, 24, true]];
+    stands.forEach(([left, bottom, pole], i) => {
+      const n = document.createElement("div");
+      n.className = "bg-standee npc" + (pole ? " is-pole" : "");
+      n.style.left = left + "%";
+      n.style.bottom = bottom + "%";
+      n.innerHTML = npcInner(BG_HAIR[(i + 1) % BG_HAIR.length], BG_TORSO[(i + 4) % BG_TORSO.length]);
+      el.carBg.appendChild(n);
+    });
+  }
+
+  function populateCabinBg() {
+    if (!el.cabinBg) return;
+    el.cabinBg.innerHTML = "";
+    const poles = [20, 50, 80];
+    poles.forEach((left) => {
+      const p = document.createElement("div");
+      p.className = "cabin-pole";
+      p.style.left = left + "%";
+      el.cabinBg.appendChild(p);
+    });
+    const stands = [[10, "t-plum", "h-black"], [22, "t-grey", "h-brown"], [88, "t-olive", "h-dark"]];
+    stands.forEach(([left, torso, hair], i) => {
+      const n = document.createElement("div");
+      n.className = "cabin-standee npc" + (i === 1 ? " is-phone" : "");
+      n.style.left = left + "%";
+      n.innerHTML = npcInner(hair, torso, i === 1 ? `<div class="npc-phone"></div>` : "");
+      el.cabinBg.appendChild(n);
+    });
+  }
+
+  const RIVAL_TYPES = [
+    {
+      id: "kid",
+      cls: "is-kid",
+      hair: "h-black",
+      torso: "t-school",
+      pack: true,
+      react: [480, 560],
+      move: [720, 840],
+      win: { en: "You beat a kid to a seat. The city builds character.", zh: "你搶贏個細路。呢個城市教人成長。" },
+      lose: { en: "A child walked there first. Sit with that, on the floor.", zh: "個細路行快過你。你坐地下慢慢諗。" },
+    },
+    {
+      id: "office",
+      cls: "is-office",
+      hair: "h-brown",
+      torso: "t-grey",
+      pack: false,
+      react: [230, 300],
+      move: [390, 480],
+      win: { en: "You sat like you had been training.", zh: "坐得幾專業。" },
+      lose: { en: "The office stride had somewhere to be. You had a thought.", zh: "上班族有地方要去。你有個念頭。" },
+    },
+    {
+      id: "bolt",
+      cls: "is-bolt",
+      hair: "h-dark",
+      torso: "t-olive",
+      pack: false,
+      react: [80, 130],
+      move: [190, 240],
+      win: { en: "You beat Platform Lightning. The carriage felt that.", zh: "你贏咗月台閃電。成卡都感受到。" },
+      lose: { en: "Platform Lightning had somewhere to be. You had hesitation.", zh: "月台閃電有地方要去。你喺度猶豫。" },
+    },
+  ];
 
   function loadProgress() {
     const u = parseInt(localStorage.getItem(STORAGE.unlock) || "0", 10);
@@ -637,6 +743,10 @@
     state.mothUsed = false;
     state.foodLineUsed = false;
     state.resultLine = null;
+    state.recentCloses = [];
+    state.closeBucket = "";
+    state.race = null;
+    state.blockedLanes = new Set();
     el.app.classList.remove("is-title");
     el.app.classList.add("is-play");
     hideOverlays();
@@ -662,31 +772,138 @@
     el.player.className = "player" + (L.packed ? " lane-1" : "");
     state.lane = 1;
     pickStation(true);
+    populateCarBg();
     arrive(true);
   }
 
+  function openLanes() {
+    return [0, 1, 2].filter((lane) => !state.blockedLanes.has(lane));
+  }
+
+  function refreshGapLane() {
+    const open = openLanes();
+    state.gapLane = open.includes(state.lane) ? state.lane : (open[0] ?? -1);
+    el.app.dataset.blockedLanes = [...state.blockedLanes].join(",") || "";
+    el.app.dataset.gapLane = String(state.gapLane);
+  }
+
   function setupPacked() {
-    const L = level();
-    if (!L.packed) {
+    state.blockedLanes = new Set();
+    el.crowd.innerHTML = "";
+    el.alighters.innerHTML = "";
+    if (!level().packed) {
       el.crowd.hidden = true;
-      el.crowd.innerHTML = "";
+      refreshGapLane();
       return;
     }
-    state.gapLane = Math.floor(Math.random() * 3);
-    const colors = ["t-sky", "t-plum", "t-grey", "t-olive"];
-    const hairs = ["h-black", "h-brown", "h-dark", "h-silver"];
     el.crowd.hidden = false;
-    el.crowd.innerHTML = "";
-    for (let lane = 0; lane < 3; lane++) {
-      if (lane === state.gapLane) continue;
-      const n = document.createElement("div");
-      n.className = `crowd-npc is-blocking lane-${lane}`;
-      n.innerHTML = `<div class="npc-body"><div class="npc-head"></div><div class="npc-hair ${hairs[lane]}"></div><div class="npc-torso ${colors[lane]}"></div><div class="npc-arm l"></div><div class="npc-arm r"></div><div class="npc-legs"></div></div>`;
-      el.crowd.appendChild(n);
-    }
+    refreshGapLane();
     if (!el.player.classList.contains("is-dashing")) {
       el.player.classList.remove("lane-0", "lane-1", "lane-2");
       el.player.classList.add("player", `lane-${state.lane}`);
+    }
+  }
+
+  function spawnAlighter(opts) {
+    const lane = opts.lane;
+    const clumsy = !!opts.clumsy;
+    const becomeBlocker = !!opts.becomeBlocker;
+    const atMs = opts.atMs || 0;
+    const walkMs = opts.walkMs || 450;
+    const telegraph = clumsy ? 340 : (opts.telegraph || 70);
+    const a = document.createElement("div");
+    a.className = "alighter is-in-door" + (clumsy ? " is-clumsy" : "");
+    a.style.left = (opts.startLeft != null ? opts.startLeft : 50) + "%";
+    a.innerHTML = npcInner(
+      BG_HAIR[Math.floor(Math.random() * BG_HAIR.length)],
+      BG_TORSO[Math.floor(Math.random() * BG_TORSO.length)],
+      clumsy ? `<div class="clumsy-bag"></div>` : ""
+    );
+    el.alighters.appendChild(a);
+    later(atMs, () => {
+      if (state.phase === "result") return;
+      a.hidden = false;
+    });
+    later(atMs + telegraph, () => {
+      if (state.phase === "result") return;
+      a.classList.remove("is-in-door");
+      if (becomeBlocker) {
+        a.classList.add("is-walking", "lane-" + lane);
+        a.style.transitionDuration = walkMs + "ms";
+        a.style.left = "";
+        a.style.bottom = "42%";
+      } else {
+        a.classList.add(opts.side === "right" ? "exit-right" : "exit-left");
+      }
+    });
+    later(atMs + telegraph + walkMs, () => {
+      if (!becomeBlocker) {
+        a.remove();
+        return;
+      }
+      if (state.phase === "result") return;
+      a.classList.remove("is-clumsy", "is-walking", "is-in-door");
+      a.classList.add("is-blocking", "lane-" + lane);
+      state.blockedLanes.add(lane);
+      refreshGapLane();
+    });
+  }
+
+  function schedulePackedWave(atMs, count) {
+    later(atMs, () => {
+      if (state.phase !== "closing") return;
+      const open = openLanes();
+      const maxBlock = Math.max(0, open.length - 1);
+      const n = Math.min(count, maxBlock);
+      if (!n) return;
+      const lanes = shuffle(open).slice(0, n);
+      lanes.forEach((lane, i) => {
+        spawnAlighter({
+          lane,
+          becomeBlocker: true,
+          atMs: i * 70,
+          walkMs: 400 + Math.random() * 80,
+          startLeft: 46 + i * 8,
+        });
+      });
+    });
+  }
+
+  function schedulePackedWaves() {
+    if (!level().packed) return;
+    const dur = state.closeDuration;
+    const w1t = dur * (0.06 + Math.random() * 0.10);
+    const w1n = 1 + (Math.random() < 0.7 ? 1 : 0);
+    schedulePackedWave(w1t, w1n);
+    const w2t = dur * (0.26 + Math.random() * 0.14);
+    const w2n = Math.random() < 0.3 ? 0 : (Math.random() < 0.55 ? 1 : 2);
+    if (w2n) schedulePackedWave(w2t, w2n);
+    const forceClumsy = !!(window.__PSB__ && window.__PSB__.forceClumsy);
+    if (forceClumsy || Math.random() < 0.72) {
+      const telegraph = 340;
+      const walk = 420;
+      const need = telegraph + walk;
+      const latest = Math.max(160, dur - need - 100);
+      const earliest = Math.max(200, dur * 0.34);
+      const start = earliest <= latest
+        ? earliest + Math.random() * (latest - earliest)
+        : Math.max(120, dur - need - 80);
+      later(start, () => {
+        if (state.phase !== "closing") return;
+        const open = openLanes();
+        if (!open.length) return;
+        const preferPlayer = open.includes(state.lane) && Math.random() < 0.75;
+        const lane = preferPlayer ? state.lane : open[Math.floor(Math.random() * open.length)];
+        spawnAlighter({
+          lane,
+          clumsy: true,
+          becomeBlocker: true,
+          atMs: 0,
+          walkMs: walk,
+          telegraph,
+          startLeft: 50,
+        });
+      });
     }
   }
 
@@ -727,6 +944,7 @@
     setupPacked();
     setupArguers();
     updateLed();
+    populateCarBg();
     later(first ? 280 : 160, () => {
       state.phase = "open";
       animateDoorsTo(1, state.reducedMotion ? 80 : 360, () => {
@@ -790,11 +1008,41 @@
     state.raf = requestAnimationFrame(step);
   }
 
+  function pickCloseDuration(L) {
+    if (!L.varyClose) {
+      state.closeBucket = "fixed";
+      el.app.dataset.closeBucket = "fixed";
+      return Math.max(L.closeMin || 720, (L.closeStart || 1500) - state.progress * (L.closeStep || 50));
+    }
+    let bucket;
+    const forced = (window.__PSB__ && window.__PSB__.forceClose) || "";
+    if (forced === "normal" || forced === "fast" || forced === "super") {
+      bucket = forced;
+    } else if (state.progress === 0) {
+      bucket = "normal";
+    } else {
+      const r = Math.random();
+      if (r < 0.40) bucket = "normal";
+      else if (r < 0.72) bucket = "fast";
+      else bucket = "super";
+      const hist = state.recentCloses || [];
+      if (hist.length >= 2 && hist[hist.length - 1] === bucket && hist[hist.length - 2] === bucket) {
+        bucket = bucket === "super" ? "normal" : "super";
+      }
+    }
+    state.closeBucket = bucket;
+    state.recentCloses = (state.recentCloses || []).concat(bucket);
+    el.app.dataset.closeBucket = bucket;
+    if (bucket === "normal") return 1320 + Math.random() * 240;
+    if (bucket === "fast") return 860 + Math.random() * 160;
+    return 560 + Math.random() * 120;
+  }
+
   function startClosing() {
     if (state.phase !== "wait" || state.screen !== "play") return;
     const L = level();
     state.phase = "closing";
-    state.closeDuration = Math.max(L.closeMin || 720, (L.closeStart || 1500) - state.progress * (L.closeStep || 50));
+    state.closeDuration = pickCloseDuration(L);
     state.closeStart = performance.now();
     const sungChance = L.sungChance || 0.09;
     state.sungThisClose = Math.random() < sungChance;
@@ -810,6 +1058,7 @@
       closeTicks(state.closeDuration);
     }
     if (L.rival) scheduleRival();
+    if (L.packed) schedulePackedWaves();
     const tick = (now) => {
       if (state.phase !== "closing") return;
       const p = Math.min(1, (now - state.closeStart) / state.closeDuration);
@@ -882,7 +1131,7 @@
     }
     if (state.phase !== "wait" && state.phase !== "closing") return;
     const r = state.phase === "wait" ? 0 : closeProgress();
-    if (L.packed && state.lane !== state.gapLane) {
+    if (L.packed && state.blockedLanes.has(state.lane)) {
       resolveBoard(r, false, "packedFail");
       return;
     }
@@ -994,13 +1243,13 @@
     el.scold.hidden = true;
     el.moth.hidden = true;
     el.carCabin.classList.remove("is-moth-panic");
-    el.playerCabin.className = "player player-cabin";
-    el.playerCabin.style.left = "";
-    el.playerCabin.style.bottom = "";
-    el.seatRival.className = "npc seat-rival";
-    el.seatRival.style.left = "";
-    el.seatRival.style.bottom = "";
+    el.alighters.innerHTML = "";
+    el.crowd.innerHTML = "";
+    el.takeaway.hidden = true;
+    state.blockedLanes = new Set();
+    resetCabinRacers();
     pickStation(true);
+    populateCabinBg();
     renderSeats();
     buildSeatQueue();
     armDash(true);
@@ -1018,23 +1267,57 @@
     later(1400, () => nextSeatEvent());
   }
 
+  function makeSeatNode(i, priority, hair, torso) {
+    const node = document.createElement("div");
+    node.className = "seat" + (priority ? " is-priority" : "");
+    node.innerHTML =
+      (priority ? `<div class="priority-sign"><span class="en">PRIORITY</span><span class="zh">關愛座</span></div>` : "") +
+      `<div class="sitter" data-seat="${i}"><div class="sitter-bag"></div>${npcInner(hair, torso)}</div>`;
+    return node;
+  }
+
   function renderSeats() {
     const colors = ["t-sky", "t-plum", "t-grey", "t-olive", "t-sand"];
     const hairs = ["h-black", "h-brown", "h-dark", "h-silver", "h-black"];
     el.seatBank.innerHTML = "";
     state.seats = [];
-    for (let i = 0; i < 5; i++) {
-      const priority = i === 0 || i === 4;
-      const node = document.createElement("div");
-      node.className = "seat" + (priority ? " is-priority" : "");
-      node.innerHTML =
-        (priority ? `<div class="seat-tag"><span class="en">PRIORITY</span><span class="zh">關愛座</span></div>` : "") +
-        `<div class="sitter" data-seat="${i}"><div class="sitter-bag"></div><div class="npc-body"><div class="npc-head"></div><div class="npc-hair ${hairs[i]}"></div><div class="npc-torso ${colors[i]}"></div><div class="npc-arm l"></div><div class="npc-arm r"></div><div class="npc-legs"></div></div></div>`;
-      el.seatBank.appendChild(node);
+    // Sectioned urban-line bays: [關愛座] | pole | [3 regular] | pole | [關愛座]
+    const layout = [
+      { type: "seat", priority: true },
+      { type: "pole" },
+      { type: "seat", priority: false },
+      { type: "seat", priority: false },
+      { type: "seat", priority: false },
+      { type: "pole" },
+      { type: "seat", priority: true },
+    ];
+    let seatIndex = 0;
+    let bay = null;
+    const flushBay = () => {
+      if (bay && bay.childNodes.length) el.seatBank.appendChild(bay);
+      bay = null;
+    };
+    layout.forEach((item) => {
+      if (item.type === "pole") {
+        flushBay();
+        const pole = document.createElement("div");
+        pole.className = "seat-pole";
+        pole.setAttribute("aria-hidden", "true");
+        el.seatBank.appendChild(pole);
+        return;
+      }
+      if (!bay) {
+        bay = document.createElement("div");
+        bay.className = "seat-bay";
+      }
+      const i = seatIndex++;
+      const node = makeSeatNode(i, item.priority, hairs[i], colors[i]);
+      bay.appendChild(node);
       state.seats.push({
-        i, priority, occupied: true, el: node, sitter: node.querySelector(".sitter"),
+        i, priority: item.priority, occupied: true, el: node, sitter: node.querySelector(".sitter"),
       });
-    }
+    });
+    flushBay();
   }
 
   function buildSeatQueue() {
@@ -1079,12 +1362,7 @@
     const L = level();
     if (state.progress >= L.goal) return levelClear(state.resultLine || pickLine("cleared"));
     el.verdict.hidden = true;
-    el.playerCabin.className = "player player-cabin";
-    el.playerCabin.style.left = "";
-    el.playerCabin.style.bottom = "";
-    el.seatRival.className = "npc seat-rival";
-    el.seatRival.style.left = "";
-    el.seatRival.style.bottom = "";
+    resetCabinRacers();
     maybeMoth();
     let kind = state.seatQueue.shift();
     if (!kind) kind = "real";
@@ -1099,8 +1377,12 @@
     state.phase = "tell";
     armDash(true);
     clearSitterAnim(seat);
-    state.seats.forEach((s) => s.el.classList.remove("is-active"));
-    seat.el.classList.add("is-active");
+    if (kind === "real") {
+      dressSeatRival(RIVAL_TYPES[Math.min(state.progress, RIVAL_TYPES.length - 1)]);
+      el.seatRival.hidden = false;
+    } else {
+      el.seatRival.hidden = kind === "priority";
+    }
     if (kind === "real" || kind === "priority") {
       seat.sitter.classList.add("is-looking");
       later(550, () => {
@@ -1136,7 +1418,6 @@
   function finishFake() {
     if (state.phase !== "tell") return;
     state.phase = "watch";
-    if (state.seatEvent && state.seatEvent.seat) state.seatEvent.seat.el.classList.remove("is-active");
     state.seatEvent = null;
     el.app.dataset.event = "";
     later(600, () => nextSeatEvent());
@@ -1146,30 +1427,21 @@
     state.phase = "stand";
     seat.sitter.classList.remove("is-lean");
     seat.sitter.classList.add("is-standing");
-    const windowMs = kind === "priority" ? 1250 : 900;
     later(220, () => {
-      if (state.phase !== "stand") return;
+      if (state.phase !== "stand" && state.phase !== "result") return;
+      if (state.seatEvent && state.seatEvent.seat !== seat) return;
       seat.sitter.classList.add("is-gone");
       seat.occupied = false;
       seat.el.classList.add("is-empty");
     });
     if (kind === "priority") {
-      later(windowMs, () => {
+      later(1250, () => {
         if (state.phase !== "stand") return;
-        // Player correctly waited. Elder sits, bonus, continue.
         resolvePriorityWait(seat);
       });
-    } else {
-      later(320, () => {
-        if (state.phase !== "stand") return;
-        // rival starts moving toward the seat
-        rushToSeat(el.seatRival, seat, false);
-      });
-      later(windowMs, () => {
-        if (state.phase !== "stand") return;
-        resolveSeat("seatLate", false, seat);
-      });
+      return;
     }
+    startSeatRace(seat);
   }
 
   function seatPosition(seat) {
@@ -1183,11 +1455,114 @@
     return { left: leftPct + "%", bottom: "42%" };
   }
 
-  function rushToSeat(node, seat, isPlayer) {
+  function resetCabinRacers() {
+    state.race = null;
+    el.playerCabin.className = "player player-cabin";
+    el.playerCabin.style.left = "";
+    el.playerCabin.style.bottom = "";
+    el.playerCabin.style.transition = "";
+    el.seatRival.hidden = false;
+    el.seatRival.className = "npc seat-rival";
+    el.seatRival.style.left = "";
+    el.seatRival.style.bottom = "";
+    el.seatRival.style.transition = "";
+    el.app.dataset.rivalType = "";
+  }
+
+  function dressSeatRival(type) {
+    el.seatRival.hidden = false;
+    el.seatRival.className = "npc seat-rival " + type.cls;
+    el.seatRival.style.left = "";
+    el.seatRival.style.bottom = "";
+    el.seatRival.style.transition = "none";
+    const extra = (type.pack ? `<div class="rival-pack"></div>` : "") +
+      (type.id === "bolt" ? `<div class="bolt-stripe"></div>` : "");
+    el.seatRival.innerHTML = npcInner(type.hair, type.torso, extra);
+    el.app.dataset.rivalType = type.id;
+  }
+
+  function moveToSeat(node, seat, isPlayer, duration) {
     const pos = seatPosition(seat);
+    const ms = Math.max(0, duration || 0);
+    node.style.transition = ms
+      ? `left ${ms}ms linear, bottom ${ms}ms linear`
+      : "none";
+    // Force style flush so the transition applies from the current spot.
+    void node.offsetWidth;
     node.style.left = pos.left;
     node.style.bottom = isPlayer ? "38%" : "36%";
-    if (!isPlayer) node.classList.add("is-rushing");
+    if (!isPlayer) node.classList.add("is-racing");
+    else node.classList.add("is-rushing");
+  }
+
+  function rushToSeat(node, seat, isPlayer) {
+    moveToSeat(node, seat, isPlayer, isPlayer ? 240 : 200);
+  }
+
+  function startSeatRace(seat) {
+    const type = RIVAL_TYPES[Math.min(state.progress, RIVAL_TYPES.length - 1)];
+    dressSeatRival(type);
+    const react = Math.round(randBetween(type.react[0], type.react[1]));
+    const move = Math.round(randBetween(type.move[0], type.move[1]));
+    const playerMove = 250;
+    state.race = {
+      start: performance.now(),
+      type,
+      seat,
+      react,
+      move,
+      playerMove,
+      rivalStarted: false,
+      rivalArrived: false,
+      playerStarted: false,
+      playerArrived: false,
+      playerArriveAt: null,
+      resolved: false,
+    };
+    el.app.dataset.rivalReact = String(react);
+    el.app.dataset.rivalMove = String(move);
+    later(react, () => {
+      if (!state.race || state.race.resolved || state.phase !== "stand") return;
+      state.race.rivalStarted = true;
+      moveToSeat(el.seatRival, seat, false, move);
+    });
+    later(react + move, () => {
+      if (!state.race || state.race.resolved) return;
+      if (state.phase !== "stand") return;
+      state.race.rivalArrived = true;
+      finishSeatRace("rival");
+    });
+  }
+
+  function startPlayerSeatMove() {
+    const race = state.race;
+    if (!race || race.resolved || race.playerStarted) return;
+    const elapsed = performance.now() - race.start;
+    race.playerStarted = true;
+    race.playerArriveAt = elapsed + race.playerMove;
+    moveToSeat(el.playerCabin, race.seat, true, race.playerMove);
+    later(race.playerMove, () => {
+      if (!state.race || state.race.resolved) return;
+      state.race.playerArrived = true;
+      finishSeatRace("player");
+    });
+  }
+
+  function finishSeatRace(who) {
+    const race = state.race;
+    if (!race || race.resolved) return;
+    const rivalAt = race.react + race.move;
+    let winner = who;
+    if (who === "player" && race.rivalArrived) {
+      winner = (race.playerArriveAt != null && race.playerArriveAt <= rivalAt) ? "player" : "rival";
+    } else if (who === "rival" && race.playerArrived) {
+      winner = (race.playerArriveAt != null && race.playerArriveAt <= rivalAt) ? "player" : "rival";
+    } else if (who === "rival" && race.playerStarted && race.playerArriveAt != null && race.playerArriveAt <= rivalAt) {
+      winner = "player";
+    }
+    race.resolved = true;
+    if (winner === "player") resolveSeat("seatWin", true, race.seat, race.type);
+    else resolveSeat("seatLate", false, race.seat, race.type);
   }
 
   function onSeatRush() {
@@ -1207,14 +1582,22 @@
       resolvePriorityFail(ev.seat);
       return;
     }
-    resolveSeat("seatWin", true, ev.seat);
+    if (!state.race || state.race.resolved) return;
+    if (state.race.rivalArrived) {
+      finishSeatRace("rival");
+      return;
+    }
+    startPlayerSeatMove();
   }
 
-  function resolveSeat(kind, success, seat) {
+  function resolveSeat(kind, success, seat, rivalType) {
     if (state.phase === "result") return;
     state.phase = "result";
     armDash(false);
-    const line = pickLine(kind);
+    let line;
+    if (rivalType && success && rivalType.win) line = rivalType.win;
+    else if (rivalType && !success && kind === "seatLate" && rivalType.lose) line = rivalType.lose;
+    else line = pickLine(kind);
     say(line);
     state.resultLine = line;
     if (success) {
@@ -1223,8 +1606,12 @@
       state.progress += 1;
       setScoreHud();
       showVerdict(kind, pts, 0, true);
-      rushToSeat(el.playerCabin, seat, true);
-      el.playerCabin.classList.add("is-rushing", "is-sat");
+      if (state.race && state.race.playerStarted) {
+        el.playerCabin.classList.add("is-sat");
+      } else {
+        moveToSeat(el.playerCabin, seat, true, 180);
+        later(180, () => el.playerCabin.classList.add("is-sat"));
+      }
       el.fx.className = "fx flash-good";
       sfxSuccess("seatWin");
       haptic(12);
@@ -1236,8 +1623,15 @@
       });
     } else {
       showVerdict(kind, 0, 0, false);
-      if (kind === "seatLate") rushToSeat(el.seatRival, seat, false);
-      else el.playerCabin.classList.add("is-fail");
+      if (kind === "seatLate") {
+        // Rival should already be at the seat if they arrived first. Snap if needed.
+        if (!state.race || !state.race.rivalArrived) {
+          moveToSeat(el.seatRival, seat, false, 0);
+        }
+        el.seatRival.classList.add("is-racing");
+      } else {
+        el.playerCabin.classList.add("is-fail");
+      }
       el.fx.className = "fx flash-bad shake";
       sfxFail();
       haptic([40, 40, 80]);
@@ -1617,4 +2011,60 @@
   readChallenge();
   setScoreHud();
   showTitle();
+
+  window.__PSB__ = {
+    forceClose: "",
+    forceClumsy: false,
+    get() {
+      return {
+        screen: state.screen,
+        phase: state.phase,
+        progress: state.progress,
+        score: state.score,
+        level: level() && level().id,
+        closeBucket: state.closeBucket,
+        closeDuration: Math.round(state.closeDuration || 0),
+        blocked: [...state.blockedLanes],
+        lane: state.lane,
+        gapLane: state.gapLane,
+        open: Math.round((state.open || 0) * 1000) / 1000,
+        event: state.seatEvent && state.seatEvent.type,
+        race: state.race && {
+          type: state.race.type && state.race.type.id,
+          react: state.race.react,
+          move: state.race.move,
+          playerMove: state.race.playerMove,
+          rivalStarted: state.race.rivalStarted,
+          rivalArrived: state.race.rivalArrived,
+          playerStarted: state.race.playerStarted,
+          playerArrived: state.race.playerArrived,
+          resolved: state.race.resolved,
+          playerArriveAt: state.race.playerArriveAt,
+          elapsed: Math.round(performance.now() - state.race.start),
+        },
+        bgBoard: !!(el.carBg && el.carBg.childElementCount),
+        bgCabin: !!(el.cabinBg && el.cabinBg.querySelector(".cabin-standee")),
+        seats: el.seatBank ? el.seatBank.querySelectorAll(".seat").length : 0,
+        poles: el.seatBank ? el.seatBank.querySelectorAll(".seat-pole").length : 0,
+        yellow: !!document.querySelector(".seat.is-active"),
+        clumsy: !!document.querySelector(".alighter.is-clumsy"),
+        alighters: document.querySelectorAll(".alighter").length,
+        blockers: document.querySelectorAll(".alighter.is-blocking, .crowd-npc.is-blocking").length,
+        scold: !!(el.scold && !el.scold.hidden),
+        fall: !!(el.playerCabin && el.playerCabin.classList.contains("is-fall")),
+      };
+    },
+    start(id, opts) {
+      const i = LEVELS.findIndex((L) => L.id === id);
+      if (i < 0) return false;
+      opts = opts || {};
+      state.levelIndex = i;
+      startLevel();
+      if (typeof opts.progress === "number") state.progress = opts.progress;
+      if (opts.queue) state.seatQueue = opts.queue.slice();
+      return true;
+    },
+    dash() { onDash(); },
+    step(dir) { stepLane(dir); },
+  };
 })();

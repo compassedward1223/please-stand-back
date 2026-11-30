@@ -17,13 +17,13 @@ No accounts. No app install. Works in a mobile or desktop browser (best in portr
 ### Boarding
 
 1. **Mind the Gap / 請小心月台空隙** — Classic last-second boarding. Let passengers off first. Later scores more.
-2. **Faster Closing / 車門加快** — The same dash, with much less time.
-3. **Packed Car / 逼爆車廂** — The doorway is crowded. Move into the gap, then dash. Do not dash into a person.
+2. **Faster Closing / 車門加快** — The same dash, but close speed varies from train to train: some ordinary, some super fast.
+3. **Packed Car / 逼爆車廂** — People keep getting off as the doors close and stand on the platform. Move into a gap, then dash. A late clumsy exit can block your path. Do not dash into a person.
 4. **Queue-Cutter / 有人搶閘** — A rival wants your sliver of door. Go late, but go first.
 
 ### Seat rush
 
-5. **Watch the Bags / 睇實個袋** — A full car. Tells (a look at the door, a bag lifted, a lean) mean get ready. Rush only when they actually stand. A fake stand will embarrass you.
+5. **Watch the Bags / 睇實個袋** — A full car. Tells (a look at the door, a bag lifted, a lean) mean get ready. Rush only when they actually stand. Each rival has their own reaction time and speed; whoever reaches the seat first wins. A fake stand will embarrass you.
 6. **Priority Seat / 關愛座** — Same rush. Priority seats are clearly marked. If you take one, you fall, and a stern older passenger will point a cane and scold you. The joke is on you.
 
 ## Languages
