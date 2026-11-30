@@ -353,6 +353,7 @@
     state.timers.forEach((id) => clearTimeout(id));
     state.timers = [];
     if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
+    stopBoardingSfx(0.08);
   }
 
   function randBetween(lo, hi) {
@@ -508,6 +509,12 @@
     el.muteBtn.setAttribute("aria-pressed", state.mute ? "true" : "false");
     el.muteBtnLabel.textContent = state.mute ? "×" : "♪";
     el.muteBtnSub.textContent = state.mute ? "OFF" : "ON";
+    if (masterGain && audioCtx) {
+      const t = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(t);
+      masterGain.gain.setValueAtTime(state.mute ? 0 : 1, t);
+    }
+    if (state.mute) stopBoardingSfx(0.04);
   }
 
   function setScoreHud() {
@@ -562,18 +569,63 @@
   }
 
   // ---- audio ----
+  // All door/PA SFX are original typified sounds (Web Audio + generated TTS),
+  // not official MTR recordings or rips.
   let audioCtx = null;
-  function ctx() {
-    if (state.mute) return null;
+  let masterGain = null;
+  let paBytes = null;
+  let paBuffer = null;
+  let paFetch = null;
+  let paSource = null;
+  let paGainNode = null;
+  let doorMotorSrc = null;
+  let lastDoorSfx = null;
+
+  function ensureAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
+    if (!masterGain) {
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.mute ? 0 : 1;
+      masterGain.connect(audioCtx.destination);
+    }
     if (audioCtx.state === "suspended") audioCtx.resume();
+    decodeDoorPa();
     return audioCtx;
+  }
+  function unlockAudio() { ensureAudio(); }
+  function ctx() {
+    if (state.mute) return null;
+    return ensureAudio();
+  }
+  function outNode() {
+    return ensureAudio() ? masterGain : null;
+  }
+  function prefetchDoorPa() {
+    if (paFetch || paBytes || paBuffer) return paFetch;
+    paFetch = fetch(new URL("sfx/stand-back.mp3", location.href).href)
+      .then((r) => {
+        if (!r.ok) throw new Error("pa-fetch");
+        return r.arrayBuffer();
+      })
+      .then((buf) => { paBytes = buf; return decodeDoorPa(); })
+      .catch(() => { paFetch = null; });
+    return paFetch;
+  }
+  function decodeDoorPa() {
+    if (paBuffer || !audioCtx) return Promise.resolve(paBuffer);
+    if (!paBytes) { prefetchDoorPa(); return paFetch || Promise.resolve(null); }
+    const copy = paBytes.slice(0);
+    return audioCtx.decodeAudioData(copy).then((decoded) => {
+      paBuffer = decoded;
+      return decoded;
+    }).catch(() => null);
   }
   function tone(freq, dur, when, type, gain) {
     const c = ctx();
-    if (!c) return;
+    const dest = outNode();
+    if (!c || !dest) return;
     const t0 = (when || 0) + c.currentTime;
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -583,13 +635,15 @@
     g.gain.exponentialRampToValueAtTime(gain || 0.07, t0 + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
-    g.connect(c.destination);
+    g.connect(dest);
     osc.start(t0);
     osc.stop(t0 + dur + 0.02);
   }
   function chimeClose() {
-    tone(523.25, 0.11, 0, "triangle", 0.06);
-    tone(392.0, 0.16, 0.12, "triangle", 0.06);
+    // Original typified door-warning beeps — not an official MTR door melody.
+    tone(988, 0.08, 0.00, "square", 0.045);
+    tone(988, 0.08, 0.13, "square", 0.045);
+    tone(784, 0.16, 0.26, "triangle", 0.055);
   }
   function sungClose() {
     // Typified "du du du du" / 「嘈嘈嘈」chant — not a copy of any recording.
@@ -602,12 +656,120 @@
   function closeTicks(duration) {
     if (!ctx()) return;
     let interval = 0.26;
-    let t = 0.05;
+    let t = 0.42;
     while (t < duration / 1000 - 0.04) {
-      tone(1180, 0.035, t, "square", 0.035);
+      tone(1180, 0.035, t, "square", 0.024);
       interval = Math.max(0.065, interval * 0.84);
       t += interval;
     }
+  }
+  function stopPa(fade) {
+    if (!paSource) return;
+    const src = paSource;
+    const g = paGainNode;
+    paSource = null;
+    paGainNode = null;
+    try {
+      if (g && audioCtx && fade) {
+        const t = audioCtx.currentTime;
+        const v = Math.max(0.0001, g.gain.value);
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(v, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+        later(Math.round(fade * 1000) + 30, () => { try { src.stop(); } catch (_) { /* already stopped */ } });
+      } else {
+        src.stop();
+      }
+    } catch (_) { /* already stopped */ }
+  }
+  function playDoorPa() {
+    const c = ctx();
+    const dest = outNode();
+    if (!c || !dest) return;
+    const start = () => {
+      if (state.mute || !paBuffer) return;
+      stopPa(0);
+      const src = c.createBufferSource();
+      src.buffer = paBuffer;
+      const g = c.createGain();
+      g.gain.value = 0.95;
+      src.connect(g);
+      g.connect(dest);
+      src.start();
+      paSource = src;
+      paGainNode = g;
+      src.onended = () => { if (paSource === src) { paSource = null; paGainNode = null; } };
+    };
+    if (paBuffer) start();
+    else decodeDoorPa().then(() => start());
+  }
+  function stopDoorMotor() {
+    if (!doorMotorSrc) return;
+    try { doorMotorSrc.stop(); } catch (_) { /* already stopped */ }
+    doorMotorSrc = null;
+  }
+  function playDoorMotor(durationMs) {
+    const c = ctx();
+    const dest = outNode();
+    if (!c || !dest) return;
+    stopDoorMotor();
+    const dur = Math.max(0.35, (durationMs || 1500) / 1000);
+    const n = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / c.sampleRate;
+      const env = Math.min(1, t / 0.07) * Math.min(1, (dur - t) / 0.1);
+      last = last * 0.93 + (Math.random() * 2 - 1) * 0.08;
+      data[i] = last * env;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const filt = c.createBiquadFilter();
+    filt.type = "bandpass";
+    filt.frequency.value = 250;
+    filt.Q.value = 0.85;
+    const g = c.createGain();
+    g.gain.value = 0.2;
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(dest);
+    src.start();
+    doorMotorSrc = src;
+    src.onended = () => { if (doorMotorSrc === src) doorMotorSrc = null; };
+  }
+  function playDoorSlam() {
+    if (!ctx()) return;
+    tone(78, 0.16, 0, "sine", 0.11);
+    tone(46, 0.28, 0.02, "sine", 0.13);
+    tone(160, 0.07, 0, "square", 0.03);
+    lastDoorSfx = Object.assign({}, lastDoorSfx || {}, { slam: true, slamAt: performance.now() });
+  }
+  function playBoardingCloseSfx(durationMs, sung) {
+    if (!ctx()) {
+      lastDoorSfx = { name: "muted", at: performance.now(), pa: false, sung: false, slam: false };
+      return;
+    }
+    playDoorPa();
+    playDoorMotor(durationMs);
+    if (sung) sungClose();
+    else {
+      chimeClose();
+      closeTicks(durationMs);
+    }
+    lastDoorSfx = {
+      name: sung ? "pa-sung" : "pa-chime",
+      at: performance.now(),
+      durationMs: durationMs,
+      pa: true,
+      sung: !!sung,
+      slam: false,
+    };
+  }
+  function stopBoardingSfx(fade) {
+    stopPa(fade || 0);
+    stopDoorMotor();
   }
   function sfxSuccess(tier) {
     tone(660, 0.07, 0, "square", 0.06);
@@ -1115,15 +1277,10 @@
     const sungChance = L.sungChance || 0.09;
     state.sungThisClose = Math.random() < sungChance;
     el.ledBoard.classList.toggle("is-sung", state.sungThisClose);
-    if (state.sungThisClose) {
-      sungClose();
-      if (!state.sungOnceLine) {
-        state.sungOnceLine = true;
-        say(pickLine("sung"));
-      }
-    } else {
-      chimeClose();
-      closeTicks(state.closeDuration);
+    playBoardingCloseSfx(state.closeDuration, state.sungThisClose);
+    if (state.sungThisClose && !state.sungOnceLine) {
+      state.sungOnceLine = true;
+      say(pickLine("sung"));
     }
     if (L.rival) scheduleRival();
     if (L.packed) schedulePackedWaves();
@@ -1287,6 +1444,9 @@
     }
     say(line);
     state.resultLine = line;
+    stopDoorMotor();
+    stopPa(success ? 0.1 : 0.18);
+    if (!success) playDoorSlam();
 
     const remaining = (1 - r) * (state.closeDuration || 1500);
     const lateBy = (r - threshold) * (state.closeDuration || 1500);
@@ -2080,6 +2240,7 @@
     button.addEventListener("pointerdown", (ev) => {
       if (ev.button != null && ev.button !== 0) return;
       armed = true;
+      unlockAudio();
       handler(ev);
     });
     button.addEventListener("click", (ev) => {
@@ -2089,11 +2250,13 @@
   }
 
   el.langBtn.addEventListener("click", () => {
+    unlockAudio();
     state.lang = state.lang === "en" ? "zh" : "en";
     localStorage.setItem(STORAGE.lang, state.lang);
     applyLang();
   });
   el.muteBtn.addEventListener("click", () => {
+    unlockAudio();
     state.mute = !state.mute;
     localStorage.setItem(STORAGE.mute, state.mute ? "1" : "0");
     applyMute();
@@ -2116,8 +2279,10 @@
   el.shareBtn.addEventListener("click", () => shareChallenge());
   el.copyBtn.addEventListener("click", () => copyChallenge());
 
+  document.addEventListener("pointerdown", unlockAudio, { passive: true });
   document.addEventListener("keydown", (ev) => {
     if (ev.repeat) return;
+    unlockAudio();
     if (ev.code === "ArrowLeft") { ev.preventDefault(); stepLane(-1); return; }
     if (ev.code === "ArrowRight") { ev.preventDefault(); stepLane(1); return; }
     if (ev.code !== "Space" && ev.code !== "Enter") return;
@@ -2146,11 +2311,13 @@
   setScoreHud();
   // Plain load / refresh always opens the level-select menu. Never auto-start a level.
   showSelect();
+  prefetchDoorPa();
 
   window.__PSB__ = {
     forceClose: "",
     forceClumsy: false,
     holdWaves: false,
+    unlockAudio() { unlockAudio(); },
     get() {
       return {
         screen: state.screen,
@@ -2192,6 +2359,17 @@
         reserved: [...reservedLanes()],
         openDirs: openDirections(),
         keptOpen: state.packedKeptOpen,
+        mute: !!state.mute,
+        paLoaded: !!paBuffer,
+        audioState: audioCtx ? audioCtx.state : "none",
+        lastDoorSfx: lastDoorSfx && {
+          name: lastDoorSfx.name,
+          pa: !!lastDoorSfx.pa,
+          sung: !!lastDoorSfx.sung,
+          slam: !!lastDoorSfx.slam,
+          age: Math.round(performance.now() - lastDoorSfx.at),
+        },
+        paPlaying: !!paSource,
         wonSeats: (state.seats || []).filter((s) => s.wonByPlayer).map((s) => s.i),
         unlocked: state.unlocked,
         levelIds: LEVELS.map((L) => L.id),

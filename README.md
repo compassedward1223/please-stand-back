@@ -25,6 +25,8 @@ No accounts. No app install. Works in a mobile or desktop browser (best in portr
 4. **Watch the Bags / 睇實個袋** — A full car. Tells (a look at the door, a bag lifted, a lean) mean get ready. Rush only when they actually stand. Each rival has their own reaction time and speed; whoever reaches the seat first wins. A fake stand will embarrass you.
 5. **Priority Seat / 關愛座** — Same rush. Priority seats are clearly marked. If you take one, you fall, and a stern older passenger will point a cane and scold you. The joke is on you.
 
+Door-close chimes, motor, slam, and the bilingual “please stand back” announcement are original typified SFX, not official MTR audio.
+
 ## Languages
 
 English and Traditional Chinese, stacked like Hong Kong station signage. Use the **文 / A** button to switch which language sits on top.
