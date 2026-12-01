@@ -1,6 +1,6 @@
 # Please Stand Back / 請勿靠近車門
 
-A short, sarcastic MTR campaign. Later is better. Too late is humiliation. Do not sit in a 關愛座.
+A short, sarcastic MTR campaign where later is better, too late is humiliation, and you must not sit in a 關愛座.
 
 **Play now:** https://compassedward1223.github.io/please-stand-back/
 

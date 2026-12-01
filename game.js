@@ -21,8 +21,8 @@
       zh: "請小心月台空隙",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "Dash at the last possible moment. Let passengers off first. Later is better. Too late is humiliation.",
-      howZh: "最後一刻衝上車。請先讓乘客下車。愈遲愈高分。太遲就出醜。",
+      howEn: "Dash at the last possible moment after letting passengers off first — later scores more, but too late is humiliation.",
+      howZh: "最後一刻先衝上車，但要先讓乘客下車；愈遲愈高分，太遲就出醜。",
       goal: 4,
       closeStart: 1520,
       closeStep: 35,
@@ -37,8 +37,8 @@
       zh: "車門加快",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "Close speed varies a little from train to train — some ordinary, some only mildly faster. Let people off first. Stay late, but the window is fair.",
-      howZh: "每班車關門速度會有啲變化——大多正常，有啲只係快少少。仍然要先讓人落車。可以遲，但唔會離譜。",
+      howEn: "Close speed varies a little from train to train — some ordinary, some only mildly faster — so let people off first, stay late, but the window is fair.",
+      howZh: "每班車關門速度會有啲變化——大多正常，有啲只係快少少——仍然要先讓人落車，可以遲，但唔會離譜。",
       goal: 4,
       closeStart: 980,
       closeStep: 35,
@@ -55,8 +55,8 @@
       zh: "逼爆車廂",
       actEn: "Boarding",
       actZh: "上車",
-      howEn: "People keep getting off as the doors close. Step into a gap, then dash. A late clumsy exit can block your path. Do not dash into a person.",
-      howZh: "車門關閉時仲有人落車。踏入空隙再衝。遲一步、手腳慢嘅落車客可以堵住你。唔好撞到人。",
+      howEn: "People keep getting off as the doors close, so step into a real gap before you dash; a late clumsy exit can block your path, and you must not dash into a person.",
+      howZh: "車門關閉時仲有人落車，要踏入空隙再衝；遲一步、手腳慢嘅落車客可以堵住你，所以唔好撞到人。",
       goal: 3,
       closeStart: 1480,
       closeStep: 40,
@@ -73,8 +73,8 @@
       zh: "睇實個袋",
       actEn: "Seat rush",
       actZh: "搶位",
-      howEn: "Tells mean get ready: a look at the door, a bag lifted, a lean. They have to actually stand before you rush. Rivals each have their own reaction and speed. First to the seat wins. A fake will embarrass you.",
-      howZh: "有提示只係叫你準備：望門口、拎袋、傾前。佢真係企起身先好搶。對手各有反應同速度，誰先到誰贏。假動作會令你出醜。",
+      howEn: "Tells — a look at the door, a bag lifted, a lean — only mean get ready, so wait until they actually stand before you rush; rivals each have their own reaction and speed, first to the seat wins, and a fake will embarrass you.",
+      howZh: "有提示（望門口、拎袋、傾前）只係叫你準備，要等佢真係企起身先好搶；對手各有反應同速度，誰先到誰贏，假動作會令你出醜。",
       goal: 3,
       includeFake: true,
       includePriority: false,
@@ -86,8 +86,8 @@
       zh: "關愛座",
       actEn: "Seat rush",
       actZh: "搶位",
-      howEn: "Same rush. Do not take a 關愛座 / priority seat. If you do, you will be scolded — and you will deserve it.",
-      howZh: "一樣係搶位。千祈唔好坐關愛座。坐咗就會被人罵——而且罵得應份。",
+      howEn: "Same rush, but do not take a 關愛座 / priority seat; if you do, you will be scolded — and you will deserve it.",
+      howZh: "一樣係搶位，但千祈唔好坐關愛座，坐咗就會被人罵——而且罵得應份。",
       goal: 3,
       includeFake: true,
       includePriority: true,
@@ -120,109 +120,109 @@
 
   const LINES = {
     start: [
-      { en: "The doors will close. You will not be ready.", zh: "車門會關。你唔會準備好。" },
-      { en: "Let passengers off first. You will not always remember.", zh: "請先讓乘客下車。你唔會每次都記得。" },
-      { en: "Later is better. Too late is art, then humiliation.", zh: "愈遲愈高分。太遲就係藝術，然後出醜。" },
+      { en: "The doors will close, and you will not be ready.", zh: "車門會關，而你唔會準備好。" },
+      { en: "Let passengers off first, though you will not always remember.", zh: "請先讓乘客下車，不過你唔會每次都記得。" },
+      { en: "Later is better, but too late is art, then humiliation.", zh: "愈遲愈高分，但太遲就變成藝術，然後出醜。" },
     ],
     early: [
-      { en: "The doors had barely yawned. Brave.", zh: "車門先開咗一條縫你就衝。好勇敢喔。" },
-      { en: "On time. In this game, that is an insult.", zh: "準時。喺呢個遊戲入面，呢個係侮辱。" },
+      { en: "You dashed while the doors had barely yawned — brave.", zh: "車門先開咗一條縫你就衝，好勇敢喔。" },
+      { en: "On time, in this game, is an insult.", zh: "準時喺呢個遊戲入面係侮辱。" },
       { en: "Safe, early, and extremely un-Hong Kong.", zh: "安全、準時、完全唔香港。" },
-      { en: "Congratulations. You commute like a tourist.", zh: "恭喜。你搭車好似遊客咁。" },
+      { en: "Congratulations, you commute like a tourist.", zh: "恭喜你，搭車好似遊客咁。" },
     ],
     safe: [
-      { en: "Fine. You made the train. Nobody will write a song about it.", zh: "得啦，趕上喇。唔會有人寫歌讚你。" },
-      { en: "A clean board. A boring story.", zh: "上得乾淨。故事好悶。" },
-      { en: "You left two whole seconds on the table. Sleep well.", zh: "你仲有兩秒冇用完。早唞。" },
+      { en: "Fine, you made the train, but nobody will write a song about it.", zh: "得啦，趕上喇，唔會有人寫歌讚你。" },
+      { en: "A clean board makes a boring story.", zh: "上得乾淨，故事就好悶。" },
+      { en: "You left two whole seconds on the table, so sleep well.", zh: "你仲有兩秒冇用完，早唞啦。" },
     ],
     tight: [
-      { en: "Better. You almost looked like you live here.", zh: "好啲。睇落好似真係呢度長大。" },
-      { en: "The gap was getting personal. I like it.", zh: "條縫愈嚟愈貼身。我鍾意。" },
+      { en: "Better — you almost looked like you live here.", zh: "好啲，睇落好似真係呢度長大。" },
+      { en: "The gap was getting personal, and I like it.", zh: "條縫愈嚟愈貼身，我鍾意。" },
       { en: "The doors considered you, then allowed it.", zh: "車門睇過你一眼，然後放行。" },
     ],
     late: [
-      { en: "There it is. That ugly, beautiful last second.", zh: "就係咁。醜陋又美麗嘅最後一秒。" },
-      { en: "Your bag made it. Your dignity is in a meeting.", zh: "你個袋上到。你個面子去咗開會。" },
-      { en: "That was late enough to brag about at dinner. Barely.", zh: "遲得可以喺飯局吹水。勉強啱啱夠。" },
+      { en: "There it is: that ugly, beautiful last second.", zh: "就係咁，醜陋又美麗嘅最後一秒。" },
+      { en: "Your bag made it, but your dignity is in a meeting.", zh: "你個袋上到車，你個面子就去咗開會。" },
+      { en: "That was late enough to brag about at dinner, but only barely.", zh: "遲得可以喺飯局吹水，不過僅僅啱啱夠。" },
     ],
     insane: [
-      { en: "You are a public menace and I am proud of you.", zh: "你危害公眾安全。我以你為榮。" },
-      { en: "The doors tasted your jacket and let you through. Respect.", zh: "車門咬咗你件外套一下，然後放行。佩服。" },
-      { en: "Disgusting. Perfect. Do it again.", zh: "噁心。完美。再嚟。" },
-      { en: "Please never do that with a real train. Here, though: exquisite.", zh: "真係搭車就唔好咁做。不過喺呢度：精彩。" },
+      { en: "You are a public menace, and I am proud of you.", zh: "你危害公眾安全，我仲以你為榮。" },
+      { en: "The doors tasted your jacket and let you through — respect.", zh: "車門咬咗你件外套一下然後放行，佩服。" },
+      { en: "Disgusting and perfect — do it again.", zh: "噁心得嚟又完美，再嚟一次。" },
+      { en: "Please never do that with a real train, but here it is exquisite.", zh: "真係搭車就唔好咁做，不過喺呢度係精彩。" },
     ],
     fail: [
-      { en: "The train left. So did your dignity.", zh: "車走咗。你個面子都一齊走咗。" },
-      { en: "Please wait for the next train. It will also not wait for you.", zh: "請等下一班車。佢都唔會等你。" },
-      { en: "You hesitated. The city noticed.", zh: "你猶豫咗。成個城市都見到。" },
-      { en: "The doors have spoken. The doors said no.", zh: "車門已經表態。車門話唔得。" },
+      { en: "The train left, and so did your dignity.", zh: "車走咗，你個面子都一齊走咗。" },
+      { en: "Please wait for the next train, though it will also not wait for you.", zh: "請等下一班車，不過佢都唔會等你。" },
+      { en: "You hesitated, and the city noticed.", zh: "你猶豫咗，成個城市都見到。" },
+      { en: "The doors have spoken, and they said no.", zh: "車門已經表態，話唔得。" },
     ],
     alightFail: [
-      { en: "Let passengers off first. That was not a suggestion.", zh: "請先讓乘客下車。呢句唔係建議。" },
-      { en: "You boarded through a person. They have notes.", zh: "你穿過一個人上車。佢有嘢想講。" },
+      { en: "Let passengers off first — that was not a suggestion.", zh: "請先讓乘客下車，呢句唔係建議。" },
+      { en: "You boarded through a person, and they have notes.", zh: "你穿過一個人上車，佢有嘢想講。" },
     ],
     packedFail: [
-      { en: "That was a person. They would like their ribs back.", zh: "嗰度係一個人。佢想要返佢條肋骨。" },
-      { en: "The gap was the other one. The empty one. Try looking.", zh: "空隙係另一邊。冇人嗰邊。試下睇。" },
-      { en: "They were late. Then they were in the way. Then you were on the platform.", zh: "佢遲咗落車。然後堵住你。然後你留喺月台。" },
+      { en: "That was a person, and they would like their ribs back.", zh: "嗰度係一個人，佢想要返佢條肋骨。" },
+      { en: "The gap was the empty one on the other side — try looking.", zh: "空隙係另一邊冇人嗰度，試下睇清楚。" },
+      { en: "They got off late, blocked your path, and left you on the platform.", zh: "佢遲咗落車，堵住你，結果你留喺月台。" },
     ],
     rivalFail: [
-      { en: "They took your sliver. You watched it happen.", zh: "佢搶咗你嗰條縫。你睇住呢單嘢發生。" },
+      { en: "They took your sliver, and you watched it happen.", zh: "佢搶咗你嗰條縫，而你睇住呢單嘢發生。" },
       { en: "Second place at a closing door is just the platform.", zh: "關門爭第二，就係留喺月台。" },
     ],
     supplies: [
-      { en: "Supplies go first. 糧草先行. Your dinner made the train.", zh: "糧草先行。你份晚餐上到車。你冇。" },
-      { en: "The takeaway found the gap. You found the platform.", zh: "外賣搵到條縫。你搵到月台。" },
-      { en: "The bag is now a door ornament. You are not invited.", zh: "個袋而家掛喺車門度當裝飾。你唔喺嘉賓名單。" },
+      { en: "Supplies go first — 糧草先行: your dinner made the train, and you did not.", zh: "糧草先行：你份晚餐上到車，你就冇。" },
+      { en: "The takeaway found the gap, and you found the platform.", zh: "外賣搵到條縫，你就搵到月台。" },
+      { en: "The bag is now a door ornament, and you are not invited.", zh: "個袋而家掛喺車門度當裝飾，你就唔喺嘉賓名單。" },
     ],
     sung: [
-      { en: "The captain is singing the doors closed. Stay focused.", zh: "車長唱住關門。你仲係要集中。" },
+      { en: "The captain is singing the doors closed, so stay focused.", zh: "車長唱住關門，你仲係要集中。" },
     ],
     silentRow: [
-      { en: "The doors closed. So did the debate.", zh: "車門一關。辯論亦都完。" },
+      { en: "The doors closed, and so did the debate.", zh: "車門一關，辯論亦都完。" },
       { en: "Whatever they were arguing about has been adjourned.", zh: "佢哋嘈緊嘅嘢，而家休會。" },
     ],
     moth: [
-      { en: "It was a moth. Everyone has recovered. Barely.", zh: "只係隻飛蛾。大家都恢復咗。勉強恢復。" },
-      { en: "The car briefly starred in an action film. It was a moth.", zh: "車廂短暫變成動作片。原來係隻飛蛾。" },
+      { en: "It was a moth, and everyone has barely recovered.", zh: "只係隻飛蛾，大家都恢復咗，不過係勉強恢復。" },
+      { en: "The car briefly starred in an action film, and it was a moth.", zh: "車廂短暫變成動作片，原來只係隻飛蛾。" },
     ],
     food: [
-      { en: "That commuter is holding dinner, not eating it. The by-laws are watching.", zh: "嗰個乘客只係拎住晚餐，冇食。附例喺度睇住。" },
+      { en: "That commuter is holding dinner, not eating it, and the by-laws are watching.", zh: "嗰個乘客只係拎住晚餐冇食，附例喺度睇住。" },
     ],
     seatEarly: [
-      { en: "They had not stood up yet. You tackled a rumour.", zh: "佢都未企起身。你撲咗個傳聞。" },
+      { en: "They had not stood up yet, and you tackled a rumour.", zh: "佢都未企起身，你就撲咗個傳聞。" },
       { en: "The tell means get ready, not get violent.", zh: "提示係叫你準備，唔係叫你撲過去。" },
     ],
     seatFake: [
       { en: "They were adjusting a bag, not leaving their life.", zh: "佢執緊個袋，唔係要離開呢個世界。" },
       { en: "That was a stretch, not a vacancy.", zh: "嗰下係伸懶腰，唔係有位出。" },
-      { en: "Fake stand. You committed. The whole car noticed.", zh: "假動作。你認真咗。全卡都見到。" },
+      { en: "It was a fake stand, you went for it, and the whole car noticed.", zh: "嗰下係假動作，你認真撲過去，全卡都見到。" },
     ],
     seatLate: [
-      { en: "They reached the seat first. You can see that from here.", zh: "佢先到個位。你喺呢度都睇到。" },
+      { en: "They reached the seat first, and you can see that from here.", zh: "佢先到個位，你喺呢度都睇到。" },
       { en: "You watched the vacancy become someone else's evening.", zh: "你睇住個空位，變成別人今晚嘅座位。" },
     ],
     seatWin: [
-      { en: "A seat. In this city. Imagine.", zh: "有位坐。喺呢個城市。誇張。" },
+      { en: "A seat in this city — imagine that.", zh: "喺呢個城市都有位坐，誇張。" },
       { en: "You sat like you had been training.", zh: "坐得幾專業。" },
       { en: "Claimed, fairly, at the last decent moment.", zh: "喺最後一個像樣嘅時刻，名正言順坐低。" },
     ],
     priorityWait: [
-      { en: "You let the priority seat go. Civilization continues.", zh: "你冇搶關愛座。文明仲喺度。" },
-      { en: "Correct. That seat was not a prize.", zh: "啱。嗰個位唔係獎品。" },
+      { en: "You let the priority seat go, and civilization continues.", zh: "你冇搶關愛座，文明仲喺度。" },
+      { en: "Correct — that seat was not a prize.", zh: "啱，嗰個位唔係獎品。" },
     ],
     priorityFail: [
-      { en: "You sat. You fell. The lecture was earned.", zh: "你坐咗。你跌咗。呢餐罵得應份。" },
-      { en: "The cane was very accurate. So was the point.", zh: "支拐杖指得幾準。講得都準。" },
+      { en: "You sat down, fell over, and earned the lecture.", zh: "你一坐低就跌咗，呢餐罵得應份。" },
+      { en: "The cane was very accurate, and so was the point.", zh: "支拐杖指得幾準，講得都準。" },
     ],
     newBest: [
-      { en: "New personal best. Tell no one. Or tell everyone.", zh: "新紀錄。唔好同人講。或者同全世界講。" },
+      { en: "New personal best — tell no one, or tell everyone.", zh: "新紀錄，唔好同人講，又或者同全世界講。" },
     ],
     cleared: [
-      { en: "Level cleared. The next one will not be kinder.", zh: "過咗關。下一關唔會更好人。" },
+      { en: "Level cleared, though the next one will not be kinder.", zh: "過咗關，不過下一關唔會更好人。" },
     ],
     campaign: [
-      { en: "You finished the line. The city is not safer, but it is funnier.", zh: "你坐完呢程。城市冇因此更安全，但係好笑啲。" },
+      { en: "You finished the line, and the city is not safer, but it is funnier.", zh: "你坐完呢程，城市冇因此更安全，但係好笑啲。" },
     ],
   };
 
@@ -246,7 +246,7 @@
   };
 
   const SCOLD = [
-    { en: "This is a priority seat. It is not yours.", zh: "呢個係關愛座。唔係你嘅。" },
+    { en: "This is a priority seat, and it is not yours.", zh: "呢個係關愛座，唔係你嘅。" },
     { en: "Please give this seat to someone who needs it.", zh: "請將座位讓畀有需要嘅人。" },
   ];
 
@@ -428,8 +428,8 @@
       pack: true,
       react: [480, 560],
       move: [720, 840],
-      win: { en: "You beat a kid to a seat. The city builds character.", zh: "你搶贏個細路。呢個城市真係磨練人。" },
-      lose: { en: "A child walked there first. Sit with that, on the floor.", zh: "個細路行快過你。你坐地下慢慢諗。" },
+      win: { en: "You beat a kid to a seat, and the city builds character.", zh: "你搶贏個細路，呢個城市真係磨練人。" },
+      lose: { en: "A child walked there first, so sit with that on the floor.", zh: "個細路行快過你，你坐地下慢慢諗。" },
     },
     {
       id: "office",
@@ -440,7 +440,7 @@
       react: [230, 300],
       move: [390, 480],
       win: { en: "You sat like you had been training.", zh: "坐得幾專業。" },
-      lose: { en: "The office stride had somewhere to be. You had a thought.", zh: "上班族有地方要去。你有個念頭。" },
+      lose: { en: "The office stride had somewhere to be, and you only had a thought.", zh: "上班族有地方要去，你淨係有個念頭。" },
     },
     {
       id: "bolt",
@@ -450,8 +450,8 @@
       pack: false,
       react: [80, 130],
       move: [190, 240],
-      win: { en: "You beat Platform Lightning. The carriage felt that.", zh: "你贏咗月台閃電。成卡都感受到。" },
-      lose: { en: "Platform Lightning had somewhere to be. You had hesitation.", zh: "月台閃電有地方要去。你喺度猶豫。" },
+      win: { en: "You beat Platform Lightning, and the carriage felt that.", zh: "你贏咗月台閃電，成卡都感受到。" },
+      lose: { en: "Platform Lightning had somewhere to be, and you were still hesitating.", zh: "月台閃電有地方要去，你仲喺度猶豫。" },
     },
   ];
 
@@ -1516,8 +1516,8 @@
     armDash(true);
     state.phase = "watch";
     say({
-      en: "Watch the tells. Rush only when they stand.",
-      zh: "睇實提示。佢企起身先好搶。",
+      en: "Watch the tells, and rush only when they stand.",
+      zh: "睇實提示，等佢企起身先好搶。",
     });
     later(700, () => {
       if (!state.foodLineUsed && Math.random() < 0.4) {
@@ -1849,7 +1849,7 @@
     if (state.dashLocked) return;
     const ev = state.seatEvent;
     if (state.phase === "watch" || !ev) {
-      say({ en: "Wait for a tell. Then wait for them to stand.", zh: "等提示。然後等佢企起身。" });
+      say({ en: "Wait for a tell, then wait for them to stand.", zh: "先等提示，再等佢企起身。" });
       return;
     }
     if (state.phase === "tell") {
